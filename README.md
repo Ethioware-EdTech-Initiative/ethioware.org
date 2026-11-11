@@ -351,3 +351,7 @@ Special thanks to:
 
 
 For more information, visit [ethioware.org](https://ethioware.org)
+
+## Reliability and public accounts
+
+See [Reliability and public account rollout](docs/RELIABILITY_AUTH_ROLLOUT.md) before deploying the updated form handlers. Import the additive database migration and configure the current cohort first. Clerk, CRM delivery, and offline support require server-side configuration and are disabled by default.

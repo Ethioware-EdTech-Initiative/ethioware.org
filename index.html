@@ -205,97 +205,6 @@
       gtag("config", "G-RYB205PY5C");
     </script> -->
 
-    <!-- Google One Tap Sign-In + Pendo Integration - deferred -->
-    <!-- <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script>
-      // Parse the Google JWT token
-      function parseJwt(token) {
-        const base64Url = token.split(".")[1];
-        const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-        const jsonPayload = decodeURIComponent(
-          window
-            .atob(base64)
-            .split("")
-            .map(function (c) {
-              return "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2);
-            })
-            .join("")
-        );
-        return JSON.parse(jsonPayload);
-      }
-
-      // Handle Google sign-in and initialize Pendo
-      function handleCredentialResponse(response) {
-        const data = parseJwt(response.credential);
-        const user = {
-          id: data.sub,
-          email: data.email,
-          full_name: data.name,
-          picture: data.picture,
-        };
-
-        initializePendo(user);
-        console.log("Signed in as:", user.full_name);
-      }
-
-      // Initialize Pendo dynamically after Google sign-in
-      function initializePendo(user) {
-        (function (apiKey) {
-          (function (p, e, n, d, o) {
-            var v, w, x, y, z;
-            o = p[d] = p[d] || {};
-            o._q = [];
-            v = [
-              "initialize",
-              "identify",
-              "updateOptions",
-              "pageLoad",
-              "track",
-            ];
-            for (
-              w = 0,
-                x = function (m) {
-                  return function () {
-                    o._q.push([m].concat([].slice.call(arguments, 0)));
-                  };
-                };
-              w < v.length;
-              w++
-            )
-              o[v[w]] = x(v[w]);
-            y = e.createElement(n);
-            y.async = !0;
-            y.src = "https://cdn.pendo.io/agent/static/" + apiKey + "/pendo.js";
-            z = e.getElementsByTagName(n)[0];
-            z.parentNode.insertBefore(y, z);
-          })(window, document, "script", "pendo");
-
-          pendo.initialize({
-            visitor: {
-              id: user.id,
-              email: user.email,
-              full_name: user.full_name,
-            },
-            account: {
-              id: "ethioware",
-              name: "Ethioware EdTech Initiative",
-            },
-          });
-        })("YOUR_PENDO_API_KEY_HERE");
-      }
-
-      // Automatically show One Tap popup
-      window.onload = function () {
-        google.accounts.id.initialize({
-          client_id:
-            "615874094558-7vat1vkdihe0htgq9siljg7sgk4sjlnv.apps.googleusercontent.com",
-          callback: handleCredentialResponse,
-          auto_select: true,
-        });
-        google.accounts.id.prompt(); // auto show One Tap popup
-      };
-    </script> -->
-
     <!-- EmailJS - deferred loading, only when contact form is needed -->
     <script type="text/javascript">
       // Load EmailJS only when contact section is visible or form is interacted with
@@ -351,17 +260,11 @@
       });
     </script>
   <link rel="stylesheet" href="assets/css/apple.css?v=20261008" />
-  </head>
+  <link rel="stylesheet" href="/assets/css/states.css?v=20261024">
+<script src="/assets/js/reliability.js?v=20261024"></script>
+<script src="/assets/js/public-auth.js?v=20261024" defer></script>
+</head>
   <body class="mobile-app">
-    <!-- Google One Tap auto prompt (no visible button) -->
-    <div
-      id="g_id_onload"
-      data-client_id="615874094558-7vat1vkdihe0htgq9siljg7sgk4sjlnv.apps.googleusercontent.com"
-      data-callback="handleCredentialResponse"
-      data-auto_prompt="true"
-      data-ux_mode="popup"
-      data-context="signin"
-    ></div>
     <header class="header glass" id="header">
       <nav class="nav container">
         <a href="/#home" class="nav__logo">
@@ -1921,12 +1824,7 @@
       </div>
     </footer>
 
-    <script>
-      function handleCredentialResponse(response) {
-        console.log("Encoded JWT ID token: " + response.credential);
-        // Send the ID token to your server for verification and further processing
-      }
-    </script>
+
     <script>
       // Optimized partner wrapper animation with requestAnimationFrame
       document.addEventListener("DOMContentLoaded", () => {
@@ -1978,7 +1876,7 @@
         }, 1);
       };
 
-      const observer = new IntersectionObserver(
+      const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
@@ -1988,12 +1886,11 @@
           });
         },
         { threshold: 0.5 },
-      );
+      ) : null;
 
       const statsSection = document.querySelector(".stats");
-      if (statsSection) {
-        observer.observe(statsSection);
-      }
+      if (statsSection && observer) observer.observe(statsSection);
+      else statsNumbers.forEach(el => { el.textContent = el.dataset.target; });
     </script>
     <!-- Lazy load remaining images -->
     <script>
@@ -2010,11 +1907,10 @@
     </script>
 
     <!-- Deferred scripts -->
-    <script defer src="assets/js/scrollreveal.min.js"></script>
-    <script defer src="assets/js/script.js"></script>
-    <script defer src="assets/js/bio.js"></script>
-    <script defer src="assets/js/sendmail.js"></script>
-    <script defer src="assets/js/main.js?v=20260927-3"></script>
+    <script defer src="assets/js/scrollreveal.min.js?v=20261024"></script>
+    <script defer src="assets/js/bio.js?v=20261024"></script>
+    <script defer src="assets/js/sendmail.js?v=20261024"></script>
+    <script defer src="assets/js/main.js?v=20261024"></script>
 
     <!-- JSON-LD Structured Data for SEO -->
     <script type="application/ld+json">
@@ -2111,6 +2007,6 @@
         ]
       }
     </script>
-  <!-- Chatbot disabled for now: not ready. <script src="/assets/js/chatbot.js" defer></script> -->
+  <!-- Chatbot disabled for now: not ready. <script src="/assets/js/chatbot.js?v=20261024" defer></script> -->
   </body>
 </html>

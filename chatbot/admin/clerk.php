@@ -134,7 +134,7 @@ function chatbot_clerk_http_get(string $url, array $headers = []): ?array {
     $body   = curl_exec($ch);
     $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     $err    = curl_error($ch);
-    curl_close($ch);
+    unset($ch);
 
     if ($body === false) {
         error_log('chatbot/clerk: request to ' . $url . ' failed: ' . $err);
@@ -181,20 +181,20 @@ function chatbot_clerk_jwks(bool $forceRefresh = false): array {
     }
 
     $url = chatbot_clerk_jwks_url();
-    if ($url === null) return $cache['keys'] ?? [];
+    if ($url === null) return ($now - $fetchedAt < 86400) ? ($cache['keys'] ?? []) : [];
 
     $res = chatbot_clerk_http_get($url);
     if ($res === null || $res['status'] !== 200) {
         if ($res !== null) {
             error_log('chatbot/clerk: JWKS fetch returned HTTP ' . $res['status']);
         }
-        return $cache['keys'] ?? [];
+        return ($now - $fetchedAt < 86400) ? ($cache['keys'] ?? []) : [];
     }
 
     $payload = json_decode($res['body'], true);
     if (!is_array($payload) || !isset($payload['keys']) || !is_array($payload['keys'])) {
         error_log('chatbot/clerk: JWKS response was not a key set');
-        return $cache['keys'] ?? [];
+        return ($now - $fetchedAt < 86400) ? ($cache['keys'] ?? []) : [];
     }
 
     $fresh = ['fetched_at' => $now, 'keys' => $payload['keys']];
@@ -388,6 +388,7 @@ function chatbot_clerk_identity(array $claims): array {
         'id'    => (string) $claims['sub'],
         'email' => '',
         'name'  => '',
+        'email_verified' => ($claims['email_verified'] ?? false) === true,
     ];
 
     foreach (['email', 'email_address', 'primary_email', 'primary_email_address'] as $claim) {
@@ -403,10 +404,11 @@ function chatbot_clerk_identity(array $claims): array {
         }
     }
 
-    if ($identity['email'] === '') {
+    if ($identity['email'] === '' || !$identity['email_verified']) {
         $remote = chatbot_clerk_fetch_user($identity['id']);
         if ($remote !== null) {
             $identity['email'] = $remote['email'];
+            $identity['email_verified'] = $remote['email_verified'];
             if ($identity['name'] === '') $identity['name'] = $remote['name'];
         }
     }
@@ -437,11 +439,13 @@ function chatbot_clerk_fetch_user(string $userId): ?array {
     if (!is_array($user)) return null;
 
     $email     = '';
+    $verified = false;
     $primaryId = $user['primary_email_address_id'] ?? null;
     foreach ((array) ($user['email_addresses'] ?? []) as $address) {
         if (!is_array($address) || empty($address['email_address'])) continue;
         if ($primaryId !== null && ($address['id'] ?? null) === $primaryId) {
             $email = (string) $address['email_address'];
+            $verified = ($address['verification']['status'] ?? '') === 'verified';
             break;
         }
         if ($email === '') $email = (string) $address['email_address'];
@@ -449,7 +453,7 @@ function chatbot_clerk_fetch_user(string $userId): ?array {
 
     $name = trim(((string) ($user['first_name'] ?? '')) . ' ' . ((string) ($user['last_name'] ?? '')));
 
-    return ['email' => strtolower(trim($email)), 'name' => $name];
+    return ['email' => strtolower(trim($email)), 'name' => $name, 'email_verified' => $verified && empty($user['banned']) && empty($user['locked'])];
 }
 
 /**
@@ -473,6 +477,7 @@ function chatbot_clerk_access_allowed(array $identity, ?string &$reason = null):
         $reason = 'no e-mail on account';
         return false;
     }
+    if (($identity['email_verified'] ?? false) !== true) { $reason = 'unverified e-mail'; return false; }
     if (in_array($email, $emails, true)) return true;
 
     $at = strrpos($email, '@');

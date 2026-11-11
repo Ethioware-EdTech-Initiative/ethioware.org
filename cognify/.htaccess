@@ -9,7 +9,6 @@ RewriteRule ^(.*)$ $1.html [NC,L]
 # DO NOT REMOVE OR MODIFY. CLOUDLINUX ENV VARS CONFIGURATION BEGIN
 <IfModule Litespeed>
 SetEnv GOOGLE_CLIENT_ID 615874094558-7vat1vkdihe0htgq9siljg7sgk4sjlnv.apps.googleusercontent.com
-SetEnv JWT_SECRET SaUsn9F/B6DhvaUK7sv7LXM6Q4+xKc6rdSvuGqhHdLg=
 SetEnv NODE_ENV production
 </IfModule>
 # DO NOT REMOVE OR MODIFY. CLOUDLINUX ENV VARS CONFIGURATION END

@@ -73,12 +73,10 @@ function chatbot_admin_build_filters(array $get): array {
 
 const CHATBOT_ADMIN_BASE_SELECT = "
     SELECT l.*,
-      MAX(CASE WHEN e.event = 'apply_started' THEN e.created_at END) AS started_at,
-      MAX(CASE WHEN e.event = 'apply_step' THEN e.detail END)        AS last_step,
-      (a.id IS NOT NULL)                                             AS completed
+      (SELECT MAX(e.created_at) FROM chatbot_events e WHERE e.referral_token = l.referral_token AND e.event = 'apply_started') AS started_at,
+      (SELECT e.detail FROM chatbot_events e WHERE e.referral_token = l.referral_token AND e.event = 'apply_step' ORDER BY e.created_at DESC, e.id DESC LIMIT 1) AS last_step,
+      EXISTS(SELECT 1 FROM applications a WHERE a.chat_ref COLLATE utf8mb4_unicode_ci = l.referral_token COLLATE utf8mb4_unicode_ci) AS completed
     FROM chatbot_leads l
-    LEFT JOIN chatbot_events e ON e.referral_token = l.referral_token AND l.referral_token IS NOT NULL
-    LEFT JOIN applications  a ON a.chat_ref        = l.referral_token AND l.referral_token IS NOT NULL
 ";
 
 /**
@@ -87,7 +85,7 @@ const CHATBOT_ADMIN_BASE_SELECT = "
 function chatbot_admin_fetch_leads(mysqli $conn, array $get, int $page, int $perPage): array {
     $f = chatbot_admin_build_filters($get);
 
-    $sql = CHATBOT_ADMIN_BASE_SELECT . " WHERE {$f['where']} GROUP BY l.id HAVING {$f['having']}
+    $sql = CHATBOT_ADMIN_BASE_SELECT . " WHERE {$f['where']} HAVING {$f['having']}
             ORDER BY l.created_at DESC LIMIT ? OFFSET ?";
     $types = $f['types'] . 'ii';
     $offset = max(0, ($page - 1) * $perPage);
@@ -100,7 +98,7 @@ function chatbot_admin_fetch_leads(mysqli $conn, array $get, int $page, int $per
     $stmt->close();
 
     // Count total matching rows (same filters, no LIMIT/OFFSET) for pagination.
-    $countInner = CHATBOT_ADMIN_BASE_SELECT . " WHERE {$f['where']} GROUP BY l.id HAVING {$f['having']}";
+    $countInner = CHATBOT_ADMIN_BASE_SELECT . " WHERE {$f['where']} HAVING {$f['having']}";
     $countSql = "SELECT COUNT(*) AS c FROM ({$countInner}) t";
     $stmt = chatbot_prepare($conn, $countSql);
     if ($f['types']) {
@@ -114,18 +112,18 @@ function chatbot_admin_fetch_leads(mysqli $conn, array $get, int $page, int $per
 }
 
 /** All matching rows, unpaginated (for CSV export). */
-function chatbot_admin_fetch_leads_all(mysqli $conn, array $get): array {
+function chatbot_admin_fetch_leads_all(mysqli $conn, array $get): iterable {
     $f = chatbot_admin_build_filters($get);
-    $sql = CHATBOT_ADMIN_BASE_SELECT . " WHERE {$f['where']} GROUP BY l.id HAVING {$f['having']}
-            ORDER BY l.created_at DESC";
+    $sql = CHATBOT_ADMIN_BASE_SELECT . " WHERE {$f['where']} HAVING {$f['having']}
+            ORDER BY l.created_at DESC LIMIT 10000";
     $stmt = chatbot_prepare($conn, $sql);
     if ($f['types']) {
         $stmt->bind_param($f['types'], ...$f['params']);
     }
     $stmt->execute();
-    $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $result = $stmt->get_result();
+    while ($row = $result->fetch_assoc()) yield $row;
     $stmt->close();
-    return $rows;
 }
 
 /** Human status label + emoji, matching the table in CHATBOT_SPEC.md §8. */

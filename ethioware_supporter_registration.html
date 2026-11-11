@@ -300,8 +300,11 @@
   footer a.site{color:var(--accent); text-decoration:none; font-weight:600;}
 </style>
 <link rel="stylesheet" href="assets/css/apple.css?v=20261008" />
+<link rel="stylesheet" href="/assets/css/states.css?v=20261024">
+<script src="/assets/js/reliability.js?v=20261024"></script>
+<script src="/assets/js/public-auth.js?v=20261024" defer></script>
 </head>
-<body>
+<body><noscript><p style="padding:20px;background:#fff;color:#183a61">This form needs JavaScript for its step-by-step view. <a href="/forms.php?type=sponsor">Sponsor a learner</a> or <a href="/forms.php?type=mentor">apply to mentor</a> or <a href="mailto:info@ethioware.org">contact Ethioware</a>.</p></noscript>
 
 <section class="hero">
   <div class="hero-inner">
@@ -511,6 +514,7 @@
 
   // Validation + submit
   const formMsg = document.getElementById('formMsg');
+  formMsg.setAttribute('role', 'status');
   function showFieldError(id, show){
     const wrap = document.getElementById('field_' + id) || document.getElementById(id).closest('.field');
     wrap.classList.toggle('invalid', show);
@@ -539,7 +543,7 @@
 
   form.addEventListener('submit', function(e){
     e.preventDefault();
-    if(!validate()) return;
+    if(submitBtn.disabled || !validate()) return;
 
     submitBtn.disabled = true;
     const originalLabel = submitBtn.textContent;
@@ -547,10 +551,9 @@
 
     const data = new FormData(form);
 
-    fetch(ENDPOINT, { method: 'POST', body: data })
-      .then(res => res.json().catch(() => ({success: res.ok})))
+    Ethioware.submit(ENDPOINT, data)
       .then(json => {
-        if(json.success === false){
+        if(json.success !== true){
           formMsg.textContent = json.message || "Something went wrong. Please try again.";
           formMsg.classList.add('show');
           submitBtn.disabled = false;
@@ -565,11 +568,10 @@
         form.style.display = 'none';
         document.getElementById('successPanel').classList.add('show');
       })
-      .catch(() => {
-        formMsg.textContent = "We couldn't reach our server. Please check your connection and try again.";
+      .catch((error) => {
+        Ethioware.showError(formMsg, error, form);
         formMsg.classList.add('show');
-        submitBtn.disabled = false;
-        submitBtn.textContent = originalLabel;
+        Ethioware.cooldown(submitBtn, error, originalLabel);
       });
   });
 })();

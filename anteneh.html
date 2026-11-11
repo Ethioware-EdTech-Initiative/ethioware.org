@@ -1,1124 +1,168 @@
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Anteneh Yimmam - Product Manager | AI Strategy & Business Development</title>
-    <meta name="description" content="Anteneh Yimmam — Product Manager driving AI strategy and business development at iCog Labs and AgriData Connect, and Education Lead at the Ethioware EdTech Initiative." />
-    <link rel="canonical" href="https://ethioware.org/anteneh.html" />
-
-    <link
-      href="https://cdn.jsdelivr.net/npm/remixicon@2.5.0/fonts/remixicon.css"
-      rel="stylesheet"
-    />
-    <link
-      rel="shortcut icon"
-      href="assets/img/logo.png"
-      type="image/x-icon"
-    />
-    <link rel="stylesheet" href="assets/css/bio.css" />
-
-
-    <script type="text/javascript">
-      document.addEventListener("DOMContentLoaded", function () {
-        const script = document.createElement("script");
-        script.src =
-          "//widget.trustpilot.com/bootstrap/v5/tp.widget.bootstrap.min.js";
-        script.async = true;
-        document.head.appendChild(script);
-      });
-    </script>
-    <script
-      async
-      src="https://www.googletagmanager.com/gtag/js?id=G-RYB205PY5C"
-    ></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() {
-        dataLayer.push(arguments);
-      }
-      gtag("js", new Date());
-      gtag("config", "G-RYB205PY5C");
-    </script>
-    <script>
-      document.addEventListener("DOMContentLoaded", function () {
-        // Check if the URL starts with a #
-        if (window.location.hash) {
-          const newUrl = window.location.href.replace("#", "");
-          window.history.replaceState(null, null, newUrl); // Remove # from the URL without reloading
-        }
-
-        // Handle navigation without reloading
-        document.querySelectorAll('a[href^="/"]').forEach((anchor) => {
-          anchor.addEventListener("click", function (e) {
-            e.preventDefault();
-            const targetId = this.getAttribute("href").substring(1);
-            const targetElement = document.getElementById(targetId);
-            if (targetElement) {
-              window.history.pushState(null, null, `/${targetId}`);
-              targetElement.scrollIntoView({ behavior: "smooth" });
-            }
-          });
-        });
-
-        // Scroll to the section if URL contains a path
-        const path = window.location.pathname.substring(1);
-        if (path) {
-          const targetElement = document.getElementById(path);
-          if (targetElement) {
-            targetElement.scrollIntoView({ behavior: "smooth" });
-          }
-        }
-
-        // Theme change button
-        const themeButton = document.getElementById("theme-button");
-        const darkTheme = "dark";
-        const iconTheme = "ri-sun-line";
-
-        // Previously selected topic (if user selected)
-        const selectedTheme = localStorage.getItem("selected-theme");
-        const selectedIcon = localStorage.getItem("selected-icon");
-
-        // We obtain the current theme that the interface has by validating the dark-theme class
-        const getCurrentTheme = () =>
-          document.body.classList.contains(darkTheme) ? "dark" : "light";
-        const getCurrentIcon = () =>
-          themeButton.classList.contains(iconTheme)
-            ? "ri-moon-line"
-            : "ri-sun-line";
-
-        // We validate if the user previously chose a topic
-        if (selectedTheme) {
-          document.body.classList[selectedTheme === "dark" ? "add" : "remove"](
-            darkTheme,
-          );
-          themeButton.classList[
-            selectedIcon === "ri-moon-line" ? "add" : "remove"
-          ](iconTheme);
-        }
-
-        // Activate / deactivate the theme manually with the button
-        themeButton.addEventListener("click", () => {
-          document.body.classList.toggle(darkTheme);
-          themeButton.classList.toggle(iconTheme);
-          // We save the theme and the current icon that the user chose
-          localStorage.setItem("selected-theme", getCurrentTheme());
-          localStorage.setItem("selected-icon", getCurrentIcon());
-        });
-        // themeButton is an <i role="button">, not a real <button>, so Enter/Space needs wiring by hand.
-        themeButton.addEventListener("keydown", (event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            themeButton.click();
-          }
-        });
-      });
-    </script>
-    <style>
-      .project {
-        transition: box-shadow 0.3s ease;
-      }
-      .project-clickable {
-        cursor: pointer;
-      }
-      .project-clickable:hover {
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
-      }
-      .project-header {
-        display: flex;
-        width: 100%;
-        align-items: center;
-      }
-      .dropdown-content {
-        max-height: 0;
-        overflow: hidden;
-        transition:
-          max-height 0.5s ease-in-out,
-          padding 0.5s ease-in-out;
-        padding: 0; /* Horizontal padding */
-        box-sizing: border-box;
-      }
-      .dropdown-content.show {
-        max-height: 100%; /* Increased height for better responsiveness on small screens */
-        padding: 0;
-        max-width: 100%;
-      }
-      .dropdown-content iframe {
-        border: none;
-        border-radius: 0;
-        width: 100%;
-        height: 700px;
-      }
-      .prj-detail {
-        padding: 1.5rem;
-        text-align: left;
-      }
-      .prj-detail-text {
-        color: #fff;
-        text-align: left;
-        margin-bottom: 1rem;
-      }
-      .prj-detail-list {
-        color: #fff;
-      }
-      .prj-detail-list li {
-        color: #fff;
-        font-size: 1rem;
-        padding-bottom: 0.5rem;
-      }
-      .video-embed {
-        width: 100%;
-        border-radius: 12px;
-        overflow: hidden;
-        box-shadow:
-          0 4px 16px rgba(0, 0, 0, 0.10),
-          0 1px 4px rgba(0, 0, 0, 0.06);
-        transition: transform 0.25s ease, box-shadow 0.25s ease;
-      }
-      .video-embed:hover {
-        transform: translateY(-3px);
-      }
-      /* 16:9 responsive ratio */
-      .video-embed__ratio {
-        position: relative;
-        width: 100%;
-        padding-bottom: 56.25%;
-        height: 0;
-        overflow: hidden;
-      }
-      .video-embed__ratio iframe {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        border: 0;
-        display: block;
-      }
-    </style>
-  <link rel="stylesheet" href="assets/css/apple.css?v=20261008" />
-  </head>
-  <body>
-    <header class="header glass" id="header">
-      <nav class="nav">
-        <a href="index.html#home" class="nav__logo">
-          <img src="assets/img/logo-mini.png" alt="" /> Employee-Site
-        </a>
-        <div class="grower"></div>
-        <div class="nav__menu" id="nav-menu">
-          <ul class="nav__list">
-            <li class="nav__item">
-              <a href="index.html#home" class="nav__link">Home</a>
-            </li>
-            <li class="nav__item">
-              <a href="#about" class="nav__link">About</a>
-            </li>
-            <li class="nav__item">
-              <a href="#experience" class="nav__link">Experience</a>
-            </li>
-            <li class="nav__item">
-              <a href="#education" class="nav__link">Education</a>
-            </li>
-            <li class="nav__item">
-              <a href="#portfolio" class="nav__link">Portfolio</a>
-            </li>
-            <li class="nav__item">
-              <a href="#contact" class="nav__link">Contact</a>
-            </li>
-          </ul>
-          <button type="button" class="nav__close" id="nav-close" aria-label="Close menu">
-            <i class="ri-close-line" aria-hidden="true"></i>
-          </button>
-        </div>
-        <div class="nav__btns">
-          <i class="ri-moon-line change-theme" id="theme-button" role="button" tabindex="0" aria-label="Toggle dark mode"></i>
-          <button type="button" class="nav__toggle" id="nav-toggle" aria-label="Open menu" aria-controls="nav-menu">
-            <i class="ri-menu-line" aria-hidden="true"></i>
-          </button>
-        </div>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#174dbc">
+  <title>Anteneh Yimmam | Product, Technical Delivery &amp; Applied Research</title>
+  <meta name="description" content="Anteneh F. Yimmam: product leader, hands-on builder and published researcher in Ethiopia. Explore technical projects, measurable impact and research in social data science and technology policy.">
+  <link rel="canonical" href="https://ethioware.org/anteneh.html">
+  <meta property="og:type" content="profile">
+  <meta property="og:title" content="Anteneh Yimmam — From evidence to useful technology">
+  <meta property="og:description" content="Product leadership. Technical delivery. Applied research. A portfolio of building and studying technology that serves people.">
+  <meta property="og:url" content="https://ethioware.org/anteneh.html">
+  <link rel="icon" href="assets/img/logo.png" type="image/png">
+  <link rel="stylesheet" href="assets/css/anteneh.css?v=20261111-blue">
+  <link rel="stylesheet" href="assets/css/states.css?v=20261024">
+  <script src="assets/js/reliability.js?v=20261024" defer></script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-RYB205PY5C"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag("js", new Date());
+    gtag("config", "G-RYB205PY5C");
+  </script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      "name": "Anteneh F. Yimmam",
+      "url": "https://ethioware.org/anteneh.html",
+      "sameAs": ["https://www.linkedin.com/in/anteneh-yimmam0", "https://github.com/ayimmam", "https://orcid.org/0009-0004-6937-9319"],
+      "knowsAbout": ["Product management", "Technical program management", "Quantitative research", "Educational technology", "Technology policy"],
+      "affiliation": {"@type": "CollegeOrUniversity", "name": "Hawassa University"}
+    }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="wordmark" href="#about" aria-label="Anteneh Yimmam, back to top">AY<span aria-hidden="true">.</span></a>
+      <nav aria-label="Portfolio navigation">
+        <a href="#portfolio">Work</a>
+        <a href="#experience">Experience</a>
+        <a href="#publications">Research</a>
+        <a href="#education">Education</a>
+        <a href="#contact">Contact <span aria-hidden="true">↗</span></a>
       </nav>
-    </header>
-
-    <main class="main">
-      <section class="about" id="about">
-        <img
-          src="assets/img/Anteneh banner.png"
-          alt="banner"
-          class="banner"
-        />
-        <div class="gradient"></div>
-        <div class="left-bar">
-          <h1 class="name">Anteneh Yimmam</h1>
-          <h3 class="title">Product Manager | AI Strategy & Business Development | Education Lead</h3>
-          <div class="button-container">
-            <a href="mailto:anteneh@ethioware.org" class="main-button">
-              <svg viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg" fill="none" class="main-arrow">
-                <path d="M5.18333 21.5167L0.5 16.8334L11.1167 6.20006H2.86667V0.483398H21.5333V19.1501H15.8333V10.9001L5.18333 21.5167Z" fill="white"/>
-              </svg>
-              Contact
-            </a>
-          
-            <a href="assets/resumes/PM resume.pdf" class="main-button" download>
-              <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" class="main-arrow">
-                <path d="M12 15L7 10H10V3H14V10H17L12 15ZM5 18H19V20H5V18Z" fill="white"/>
-              </svg>
-              Resume
-            </a>
-          </div>
-        </div>
-        
-      </section>
-      <section style="margin-top: -20px" class="bio" id="bio">
-        <p class="body">
-          Product-focused professional with 3+ years leading product roadmaps,
-          market research, and strategic partnerships across AI, EdTech, and
-          impact-driven organizations in East Africa. I'm skilled in translating
-          stakeholder and user insights into prioritized product decisions,
-          coordinating cross-functional teams, and applying lean, data-informed
-          methods to accelerate delivery and adoption — with a track record of
-          scaling platforms to 7,000+ users and cutting delivery timelines by up
-          to 50%. I've been teaching and building in one form or another since
-          second grade, and I always try to understand and show the why behind
-          every lesson, product decision, and line of code. My "grand" vision is
-          to see every learner and every user enjoy what they've chosen to
-          pursue and develop real purpose.
-        </p>
-      </section>
-      <h2 style="text-align: center; margin-bottom: 1rem;">Media Appearance</h2>
-      <section id="media" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 2rem; width: 100%; max-width: 1200px; margin: 0 auto; padding: 2rem 0;">
-      <div class="video-embed">
-          <div class="video-embed__ratio">
-            <iframe
-              src="https://www.youtube-nocookie.com/embed/S53crEIR5uc?si=U4ev-a04IkSPIYr-&amp;controls=0"
-              title="EdTech Mondays, Shega Media"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              referrerpolicy="strict-origin-when-cross-origin"
-              allowfullscreen
-              loading="lazy"
-            ></iframe>
-          </div>
-          <h4 style="padding: 0.5rem 0.75rem 0.6rem; font-size: 0.8rem;">EdTech Mondays, Shega Media</h4>
-        </div>
-      
-        <div class="video-embed">
-          <div class="video-embed__ratio">
-            <iframe
-              src="https://www.youtube-nocookie.com/embed/rJLAD19idr0?si=3_DIaHPT4Bjo4LgU&amp;controls=0"
-              title="Interview, Director of Research @ EAI"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              referrerpolicy="strict-origin-when-cross-origin"
-              allowfullscreen
-              loading="lazy"
-            ></iframe>
-          </div>
-          <h4 style="padding: 0.5rem 0.75rem 0.6rem; font-size: 0.8rem;">
-            Interview, Director of Research @ <a href="https://ai.northeastern.edu/">EAI</a>
-          </h4>
-        </div>
-      </section>
-      <section class="experience" id="experience">
-        <h2>Experience</h2>
-        <h3>Education Lead</h3>
-        <div class="responsibilities">
-          <p class="body responsible-head">Responsibilities at Ethioware:</p>
-          <ul class="resp">
-            <li>
-              Built and executed a product roadmap for a hybrid learning
-              platform, onboarding 7,000+ students across 59 schools
-            </li>
-            <li>
-              Adapted the roadmap to evolving learner needs under limited
-              data, sustaining continuous lesson adoption despite ambiguity
-            </li>
-            <li>
-              Conducted 740+ user surveys and 50+ interviews, informing
-              feature prioritization that improved adoption by 60%
-            </li>
-            <li>
-              Partnered with engineers from Google, Amazon, and Yale and NGO
-              stakeholders, building a 40+ member mentor network
-            </li>
-            <li>
-              Launched masterclasses and internship pipelines, achieving a
-              92% participant satisfaction rate
-            </li>
-            <li>
-              Recognized as Ecosystem Hero, Regional Finalist — East African
-              Startup Awards (Jun 2024)
-            </li>
-          </ul>
-        </div>
-
-        <div class="jobs">
-          <div class="job">
-            <div class="tags">
-              <div class="tag job-title">Project Manager</div>
-              <div class="tag job-location">AgriData Connect</div>
-              <div class="tag job-duration">Apr 2026 - Present</div>
-              <div class="grower"></div>
-              <div class="tag-close">
-                <i class="ri-close-line"></i>
-              </div>
-            </div>
-            <p class="body job-desc hidden">
-              Led market research including 5 stakeholder interviews with
-              financial-sector companies to validate product-market fit.
-              Coordinated 4 cross-functional development and marketing teams
-              to showcase the product to investors, embassies, and World Bank
-              representatives. Reduced phased delivery time by 50% through
-              improved cross-team coordination and prioritization.
-            </p>
-          </div>
-          <div class="job">
-            <div class="tags">
-              <div class="tag job-title">Business Development</div>
-              <div class="tag job-location">iCog Labs</div>
-              <div class="tag job-duration">Apr 2026 - Jul 2026</div>
-              <div class="grower"></div>
-              <div class="tag-close">
-                <i class="ri-close-line"></i>
-              </div>
-            </div>
-            <p class="body job-desc hidden">
-              Engaged 5+ AI organizations and institutional stakeholders
-              exploring applied AI adoption and collaboration opportunities.
-              Supported positioning of iCog's AI-driven products for
-              institutional and international partners through 12+ targeted
-              outreach. Built a centralized site for managing intern
-              onboarding, reducing time to outreach by 2 weeks.
-            </p>
-          </div>
-          <div class="job">
-            <div class="tags">
-              <div class="tag job-title">Product Manager</div>
-              <div class="tag job-location">Alenelachehu CSO</div>
-              <div class="tag job-duration">Oct 2024 - Jun 2025</div>
-              <div class="grower"></div>
-              <div class="tag-close">
-                <i class="ri-close-line"></i>
-              </div>
-            </div>
-            <p class="body job-desc hidden">
-              Led cross-functional teams in development of a mental health
-              platform, applying user-centered design and risk assessment.
-              Reduced development costs by 45% and increased delivery speed
-              by 15% through MVP testing with 30+ users and lean processes.
-              Monitored product iterations and led quality control through
-              official launch in June 2025.
-            </p>
-          </div>
-          <div class="job">
-            <div class="tags">
-              <div class="tag job-title">Project Research Associate</div>
-              <div class="tag job-location">Hawassa University</div>
-              <div class="tag job-duration">Mar 2025 - Present</div>
-              <div class="grower"></div>
-              <div class="tag-close">
-                <i class="ri-close-line"></i>
-              </div>
-            </div>
-            <p class="body job-desc hidden">
-              Delivered work-package research for the Swiss-African
-              Cybersecurity Community; authored 2 research proposals and
-              optimized survey data workflows. Presented findings at the
-              International Conference on Cybersecurity & AI, UN Economic
-              Commission for Africa (Jun 2026). Liaised between faculty
-              investigators and project management, delivering findings to
-              government and academic partners.
-            </p>
-          </div>
-          <div class="job">
-            <div class="tags">
-              <div class="tag job-title">Recruitment</div>
-              <div class="tag job-location">ALX Ethiopia</div>
-              <div class="tag job-duration">Apr 2024 - May 2026</div>
-              <div class="grower"></div>
-              <div class="tag-close">
-                <i class="ri-close-line"></i>
-              </div>
-            </div>
-            <p class="body job-desc hidden">
-              Organized 12+ outreach sessions for 2,000+ students; grew
-              enrollment by 30% and candidate engagement by 45% through
-              targeted digital campaigns. Hosted clinic sessions to aid
-              learners pursuing ALX programs and coordinated campus events.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section class="experience" id="education">
-        <h2>Education</h2>
-        <div class="jobs">
-          <div class="job">
-            <div class="tags">
-              <div class="tag job-title">B.Sc., Information Systems</div>
-              <div class="tag job-location">Hawassa University</div>
-              <div class="tag job-duration">Apr 2024 - Jun 2027 (Expected)</div>
-              <div class="grower"></div>
-              <div class="tag-close">
-                <i class="ri-close-line"></i>
-              </div>
-            </div>
-            <p class="body job-desc hidden">
-              GPA: 3.88/4.0. Relevant coursework: Data Structures &
-              Algorithms, System Analysis & Design, Data Mining, Statistics,
-              Project Management, Database Design.
-            </p>
-          </div>
-          <div class="job">
-            <div class="tags">
-              <div class="tag job-title">Blended Intensive Programme</div>
-              <div class="tag job-location">Thomas More University of Applied Sciences, Belgium</div>
-              <div class="tag job-duration">Sep 2025</div>
-              <div class="grower"></div>
-              <div class="tag-close">
-                <i class="ri-close-line"></i>
-              </div>
-            </div>
-            <p class="body job-desc hidden">
-              "Lowering Barriers for Minority in Retail" — a short intensive
-              programme. Collaborated with students from 60+ nationalities
-              and served as team lead for an applied research project.
-            </p>
-          </div>
-          <div class="job">
-            <div class="tags">
-              <div class="tag job-title">Machine Learning Certificate</div>
-              <div class="tag job-location">Indian Institute of Technology, Madras</div>
-              <div class="tag job-duration">Aug 2023 - Oct 2023</div>
-              <div class="grower"></div>
-              <div class="tag-close">
-                <i class="ri-close-line"></i>
-              </div>
-            </div>
-            <p class="body job-desc hidden">
-              Evaluated, trained, and designed 6 machine learning models
-              using Python.
-            </p>
-          </div>
-          <div class="job">
-            <div class="tags">
-              <div class="tag job-title">Entrepreneurial Studies</div>
-              <div class="tag job-location">Holberton School</div>
-              <div class="tag job-duration">Apr 2024 - Jun 2024</div>
-              <div class="grower"></div>
-              <div class="tag-close">
-                <i class="ri-close-line"></i>
-              </div>
-            </div>
-            <p class="body job-desc hidden">
-              Short non-degree programme in entrepreneurial studies.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section class="experience" id="publications">
-        <h2>Publications</h2>
-        <div class="responsibilities">
-          <ul class="resp">
-            <li>
-              Yimmam, A. (2024). Beyond Access: Factors Influencing Students'
-              Utilization of Educational Technologies at Selected High
-              Schools in Addis Ababa – A Survey Analysis.
-            </li>
-            <li>
-              Bati, T. B., Kebede, T., & Yimmam, A. F. Cybersecurity Concerns
-              in the Digital Age: Exploring Awareness, Perceptions, and
-              Practices Among Hawassa University Students. Presented at the
-              International Conference on Cybersecurity & AI, UN Economic
-              Commission for Africa (Jun 2026); manuscript in preparation for
-              journal submission.
-            </li>
-            <li>
-              Yimmam, A., & Yimmam, B. (2023). Academic Motivation of High
-              School Students at Dr. Haddis Alemayehu Secondary School
-              [Preprint]. ScienceOpen Preprints. DOI:
-              10.14293/PR2199.000248.v2.
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <section class="experience" id="credentials">
-        <h2>Certifications & Awards</h2>
-        <div class="responsibilities">
-          <p class="body responsible-head">Certifications</p>
-          <ul class="resp">
-            <li>Google Project Management: Professional Certificate — Google, Oct 2025</li>
-            <li>Practical Application of Generative AI for Project Managers — PMI, Mar 2026</li>
-            <li>Data Analytics for Project Management — Oct 2025</li>
-          </ul>
-        </div>
-        <div class="responsibilities">
-          <p class="body responsible-head">Awards & Honors</p>
-          <ul class="resp">
-            <li>Ecosystem Hero, Regional Finalist — East African Startup Awards, for Ethioware EdTech Initiative (Jun 2024)</li>
-            <li>Hospitality Hackathon Winner (Jun 2026)</li>
-            <li>National Finalist, Agricultural Transformation Innovation Challenge (Feb 2026)</li>
-            <li>Google Sub-Saharan Africa Students Summit, Top 100 (Apr 2023)</li>
-          </ul>
-        </div>
-      </section>
-      <section class="bio skills" id="skills">
-        <div class="gr-s">
-          <h2>Skills</h2>
-        </div>
-        <div class="gr-b">
-          <button class="skill">Product Strategy & Roadmapping</button>
-          <button class="skill">AI Strategy</button>
-          <button class="skill">Business Development</button>
-          <button class="skill">Go-to-Market Planning</button>
-          <button class="skill">Investor & Partner Relations</button>
-          <button class="skill">Project Planning</button>
-          <button class="skill">Project Coordination</button>
-          <button class="skill">Leadership</button>
-          <button class="skill">Stakeholder Management</button>
-          <button class="skill">Market & User Research</button>
-          <button class="skill">Educational Research</button>
-          <button class="skill">Survey Design & Analytics</button>
-          <button class="skill">Data Analysis</button>
-          <button class="skill">User-Centered Design</button>
-          <button class="skill">Agile Development</button>
-          <button class="skill">Strategic Communication</button>
-          <button class="skill">Google Workspace</button>
-          <button class="skill">Cross-functional Collaboration</button>
-          <button class="skill">Google Analytics</button>
-          <button class="skill">Python</button>
-          <button class="skill">R Programming</button>
-          <button class="skill">Machine Learning</button>
-          <button class="skill">MVP Development</button>
-          <button class="skill">Backend</button>
-          <button class="skill">Trello</button>
-          <button class="skill">Video Production</button>
-        </div>
-        <p class="body" style="text-align: center; margin-top: 1rem;">
-          Languages: English (C1) &bull; Amharic (C2, Native) &bull; Arabic (B2) &bull; French (A1)
-        </p>
-      </section>
-      <section class="portfolio" id="portfolio">
-        <h2>Product Portfolio</h2>
-        <div class="projects">
-          <!-- Featured: current builds -->
-          <div class="project project-clickable">
-            <div class="">
-              <div class="prj-img">
-                <img src="assets/img/well circle.png" alt="Well Circle" />
-              </div>
-              <br />
-              <div class="prj-desc">Well Circle</div>
-              <div class="prj-socials">
-                <a href="https://t.me/wellcirclebot" target="_blank"
-                  ><img src="assets/img/link.png" alt="website" class="social"
-                /></a>
-              </div>
-            </div>
-            <div class="dropdown-content">
-              <div class="prj-detail">
-                <p class="body prj-detail-text">
-                  A Telegram Mini App connecting individuals and corporate
-                  teams to verified wellness providers across Addis Ababa.
-                  Lead builder — 66 of 70 commits (94%) spanning product
-                  definition, a FastAPI/SQLAlchemy/Supabase backend, a
-                  React 18/Vite frontend, and a python-telegram-bot worker.
-                </p>
-                <ul class="resp prj-detail-list">
-                  <li>Built as a 1-day hackathon MVP, then extended into a 3-phase product: marketplace, community/points engine, and events & subscriptions</li>
-                  <li>Legacy Points engine, provider self-onboarding, and a Super Admin dashboard with CSV reporting</li>
-                  <li>Integrated an AI concierge chatbot with bookable provider suggestions</li>
-                  <li>i18n in Amharic, French, and Italian via i18next</li>
-                  <li>Beta-hardening pass: global error handling, route-level code splitting, visibility-aware polling, and navigation smoke tests</li>
-                  <li>~22,700 lines added across backend, frontend, and bot services</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-          <div class="project project-clickable">
-            <div class="">
-              <div class="prj-img">
-                <img src="assets/img/icog.png" alt="iCog Onboarding Portal" />
-              </div>
-              <br />
-              <div class="prj-desc">iCog Onboarding Portal</div>
-              <div class="prj-socials">
-                <a href="https://icog.pro.et" target="_blank"
-                  ><img src="assets/img/link.png" alt="website" class="social"
-                /></a>
-              </div>
-            </div>
-            <div class="dropdown-content">
-              <div class="prj-detail">
-                <p class="body prj-detail-text">
-                  Solo-built product manager for a self-serve BD onboarding
-                  portal at iCog Labs: a structured 14-day intern program
-                  paired with an internal HR/admin dashboard for tracking
-                  cohort health. Shipped to production on a custom domain in
-                  ~2 days.
-                </p>
-                <ul class="resp prj-detail-list">
-                  <li>Day-by-day (1-14) checklist, courses module, and resources section</li>
-                  <li>Admin dashboard: cohort completion rates, stalled-intern alerting, intern directory</li>
-                  <li>Defined a simple "no activity in 5+ days" stalled heuristic so HR could triage without a data background</li>
-                  <li>Intern feedback channel surfaced directly in the admin dashboard</li>
-                  <li>PostHog analytics and one-click CSV export for reporting</li>
-                  <li>Built on Next.js 14, React 18, and Vercel/Neon Postgres</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-          <!-- Row 1: Clickable Projects -->
-          <div
-            class="project project-clickable"
-            data-embed-url="https://1drv.ms/b/c/f1d603e870f01970/IQShlt71KsxiSod6ZmjZFsNxASXsZBQ6-jaWb6BfN_nW9VQ"
-          >
-            <div class="">
-              <div class="prj-img">
-                <img src="assets/img/alx.png" alt="ALX Recruitment Tracker" />
-              </div>
-              <br />
-              <div class="prj-desc">ALX Recruitment Project Report</div>
-              <div class="prj-socials">
-                <a href="https://alx-rt.netlify.app/" target="_blank"
-                  ><img src="assets/img/link.png" alt="website" class="social"
-                /></a>
-              </div>
-            </div>
-            <div class="dropdown-content">
-              <iframe
-                src="https://1drv.ms/b/c/f1d603e870f01970/IQShlt71KsxiSod6ZmjZFsNxASXsZBQ6-jaWb6BfN_nW9VQ"
-                title="ALX Recruitment Project Report"
-                allowfullscreen
-                allow="autoplay"
-              ></iframe>
-            </div>
-          </div>
-          <div
-            class="project project-clickable"
-            data-embed-url="https://1drv.ms/b/c/f1d603e870f01970/IQR7l8AIbATgRqFHLNnhEUfHAVDpmBW7cwqE0PsZ4QrQmVM"
-          >
-            <div class="">
-              <div class="prj-img">
-                <img src="assets/img/dashboard.png" alt="IMS Project" />
-              </div>
-              <br />
-              <div class="prj-desc">Ethiopian Water & Energy IMS</div>
-              <div class="prj-socials">
-                <a href="https://ewti-ims.vercel.app/dashboard/" target="_blank"
-                  ><img src="assets/img/link.png" alt="website" class="social"
-                /></a>
-              </div>
-            </div>
-            <div class="dropdown-content">
-              <iframe
-                src="https://1drv.ms/b/c/f1d603e870f01970/IQSmAJRJjbbVS4MGShJ5PyxAAZqwSZY5vJOurcSvKpilwis"
-                title="Ethiopian Water & Energy IMS"
-                allowfullscreen
-                allow="autoplay"
-              ></iframe>
-            </div>
-          </div>
-          <div
-            class="project project-clickable"
-            data-embed-url="https://1drv.ms/b/c/f1d603e870f01970/IQShlt71KsxiSod6ZmjZFsNxASXsZBQ6-jaWb6BfN_nW9VQ"
-          >
-            <div class="">
-              <div class="prj-img">
-                <img
-                  src="assets/img/yps.png"
-                  alt="Youth Research Publication Site"
-                />
-              </div>
-              <br />
-              <div class="prj-desc">Youth Research Publication Site Report</div>
-              <div class="prj-socials">
-                <a
-                  href="https://trello.com/b/x7dulL7i/research-publication-project-board"
-                  target="_blank"
-                  ><img src="assets/img/link.png" alt="website" class="social"
-                /></a>
-              </div>
-            </div>
-            <div class="dropdown-content">
-              <iframe
-                src="https://1drv.ms/b/c/f1d603e870f01970/IQShlt71KsxiSod6ZmjZFsNxASXsZBQ6-jaWb6BfN_nW9VQ"
-                title="Youth Research Publication Site Report"
-                allowfullscreen
-                allow="autoplay"
-              ></iframe>
-            </div>
-          </div>
-          <!-- Row 2 -->
-          <div
-            class="project project-clickable"
-            data-embed-url="https://1drv.ms/b/c/f1d603e870f01970/IQSmAJRJjbbVS4MGShJ5PyxAAZqwSZY5vJOurcSvKpilwis"
-          >
-            <div class="">
-              <div class="prj-img">
-                <img src="assets/img/image.png" alt="Data Analytics Project" />
-              </div>
-              <br />
-              <div class="prj-desc">
-                Research & Data Analytics Project Report
-              </div>
-              <div class="prj-socials">
-                <a
-                  href="https://github.com/Ethioware-EdTech-Initiative/Data-Analysis"
-                  target="_blank"
-                  ><img src="assets/img/link.png" alt="website" class="social"
-                /></a>
-              </div>
-            </div>
-            <div class="dropdown-content">
-              <iframe
-                src="https://1drv.ms/b/c/f1d603e870f01970/IQSmAJRJjbbVS4MGShJ5PyxAAZqwSZY5vJOurcSvKpilwis"
-                title="Research & Data Analytics Project Report"
-                allowfullscreen
-                allow="autoplay"
-              ></iframe>
-            </div>
-          </div>
-          <div class="project">
-            <div class="">
-              <div class="prj-img">
-                <img src="assets/img/Alen.webp" alt="Mental Health Platform" />
-              </div>
-              <br />
-              <div class="prj-desc">Mentalhealth Platform</div>
-              <div class="prj-socials">
-                <a href="https://alenelachehu.org/" target="_blank"
-                  ><img src="assets/img/link.png" alt="website" class="social"
-                /></a>
-              </div>
-            </div>
-          </div>
-          <div class="project">
-            <div class="">
-              <div class="prj-img">
-                <img src="assets/img/ijets.png" alt="IJETS" />
-              </div>
-              <br />
-              <div class="prj-desc">Research Publication</div>
-              <div class="prj-socials">
-                <a
-                  href="https://ijets.org/index.php/IJETS/article/view/228"
-                  target="_blank"
-                  ><img src="assets/img/link.png" alt="website" class="social"
-                /></a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-      <section class="reviews" id="reviews">
-        <h2>Reviews</h2>
-        <div class="review-list">
-          <div class="review">
-            <div class="review-expand"></div>
-            <p>Abde-Ssamed Ouahabi</p>
-            <div class="stars">
-              <i class="ri-star-fill"></i>
-              <i class="ri-star-fill"></i>
-              <i class="ri-star-fill"></i>
-              <i class="ri-star-fill"></i>
-              <i class="ri-star-fill"></i>
-            </div>
-            <p class="review-text">
-              Big thanks for a great CV review session! Your insights and advice
-              were incredibly helpful.
-            </p>
-          </div>
-          <div class="review">
-            <div class="review-expand"></div>
-            <p>Samuel Worash Getaneh</p>
-            <div class="stars">
-              <i class="ri-star-fill"></i>
-              <i class="ri-star-fill"></i>
-              <i class="ri-star-fill"></i>
-              <i class="ri-star-fill"></i>
-              <i class="ri-star-half-fill"></i>
-            </div>
-            <p class="review-text">
-              One of the most disciplined colleagues I've worked with. Comments
-              are insightful.
-            </p>
-          </div>
-          <div class="review">
-            <div class="review-expand"></div>
-            <p>Hanan Hussen</p>
-            <div class="stars">
-              <i class="ri-star-fill"></i>
-              <i class="ri-star-fill"></i>
-              <i class="ri-star-fill"></i>
-              <i class="ri-star-fill"></i>
-              <i class="ri-star-fill"></i>
-            </div>
-            <p class="review-text">
-              Provided consistent guidance and practical insights throughout our
-              project.
-            </p>
-          </div>
-          <div class="review">
-            <div class="review-expand"></div>
-            <p>Leoul Mesfin</p>
-            <div class="stars">
-              <i class="ri-star-fill"></i>
-              <i class="ri-star-fill"></i>
-              <i class="ri-star-fill"></i>
-              <i class="ri-star-fill"></i>
-              <i class="ri-star-fill"></i>
-            </div>
-            <p class="review-text">
-              Amazing knowledge of what he does, and a great personality.
-            </p>
-          </div>
-        </div>
-      </section>
-      <section class="bio contact" id="contact">
-        <div class="gr-s">
-          <h2>Contact</h2>
-        </div>
-        <div class="gr-b">
-          <div class="email">
-            <img
-              src="https://img.icons8.com/?size=100&id=86840&format=png&color=104793"
-              alt="email"
-              class="social"
-            />
-            <p>anteneh@ethioware.org</p>
-            <a href="mailto:anteneh@ethioware.org" target="_blank" class="main-button"
-              >
-                <svg
-                  viewBox="0 0 22 22"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  class="main-arrow"
-                >
-                  <path
-                    d="M5.18333 21.5167L0.5 16.8334L11.1167 6.20006H2.86667V0.483398H21.5333V19.1501H15.8333V10.9001L5.18333 21.5167Z"
-                    fill="white"
-                  />
-                </svg>
-                Email
-              </a
-            >
-          </div>
-          <div class="social-grid">
-            <a
-              href="https://www.linkedin.com/in/anteneh-yimmam0"
-              target="_blank"
-              class="social-grid-item"
-            >
-              <img
-                src="https://img.icons8.com/?size=100&id=84888&format=png&color=104793"
-                alt="LinkedIn"
-                class="social"
-              />
-              <p class="body">LinkedIn Profile</p>
-            </a>
-            <a href="tel:+251988978263" class="social-grid-item">
-              <img
-                src="https://img.icons8.com/?size=100&id=86865&format=png&color=104793"
-                alt="phone"
-                class="social"
-              />
-              <p class="body">+251 988 978263</p>
-            </a>
-            <a
-              href="https://ethioware.org/anteneh"
-              target="_blank"
-              class="social-grid-item"
-            >
-              <img
-                src="https://img.icons8.com/?size=100&id=1349&format=png&color=104793"
-                alt="website"
-                class="social"
-              />
-              <p class="body">Website</p>
-            </a>
-            <a
-              href="https://github.com/ayimmam"
-              target="_blank"
-              class="social-grid-item"
-            >
-              <img
-                src="https://img.icons8.com/?size=100&id=106562&format=png&color=104793"
-                alt="GitHub"
-                class="social"
-              />
-              <p class="body">GitHub</p>
-            </a>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="ft">
-      <div class="bars">
-        <div class="left-bar">
-          <div class="left-logo">
-            <a href="index.html#home"
-              ><img src="assets/img/white.png" alt="Ethioware-Logo"
-            /></a>
-            <a href="index.html#home"><p>ETHIOWARE</p></a>
-          </div>
-          <div class="left-socials">
-            <div>
-              <a
-                href="https://www.linkedin.com/company/ethioware"
-                target="_blank"
-                ><img
-                  src="https://img.icons8.com/?size=100&id=84888&format=png&color=ffffff"
-                  alt="LinkedIn"
-              /></a>
-            </div>
-            <div>
-              <a href="https://facebook.com/ethiowareEI" target="_blank"
-                ><img
-                  src="https://img.icons8.com/?size=100&id=118490&format=png&color=ffffff"
-                  alt="Facebook"
-              /></a>
-            </div>
-            <div>
-              <a href="https://instagram.com/ethioware_" target="_blank"
-                ><img
-                  src="https://img.icons8.com/?size=100&id=84884&format=png&color=ffffff"
-                  alt="Instagram"
-              /></a>
-            </div>
-            <div>
-              <a href="https://twitter.com/ethioware" target="_blank"
-                ><img
-                  src="https://img.icons8.com/?size=100&id=102907&format=png&color=ffffff"
-                  alt="Twitter"
-              /></a>
-            </div>
-            <div>
-              <a href="https://youtube.com/@ethioware" target="_blank"
-                ><img
-                  src="https://img.icons8.com/?size=100&id=37326&format=png&color=ffffff"
-                  alt="YouTube"
-              /></a>
-            </div>
-            <div>
-              <a href="https://t.me/ethioware" target="_blank"
-                ><img
-                  src="https://img.icons8.com/?size=100&id=85428&format=png&color=ffffff"
-                  alt="Telegram"
-              /></a>
-            </div>
-          </div>
-        </div>
-        <div class="right-bar">
-          <div class="right-bar-links">
-            <div class="col">
-              <a style="width: 60px" href="index.html#home" class="head">Home</a>
-            </div>
-            <div class="col">
-              <a style="width: 100px" href="index.html#about" class="head"
-                >About Us</a
-              >
-              <a href="index.html#mission" class="sub">Mission</a>
-              <a href="index.html#approach" class="sub">Approach</a>
-              <a href="https://forms.office.com/r/3SepzQNHz2" class="sub"
-                >Membership</a
-              >
-            </div>
-            <div class="col">
-              <a href="https://wa.me/message/W4GUO2DOV4HWI1" class="head"
-                >Work With Us</a
-              >
-              <a href="https://www.skilledup.life/" class="sub">Partners</a>
-              <a href="https://forms.office.com/r/8MtrXwTY8R" class="sub"
-                >Interns</a
-              >
-              <a href="https://forms.office.com/r/BwCszzkuXK" class="sub"
-                >Trainees</a
-              >
-            </div>
-            <div class="col">
-              <a href="index.html#articles" class="head">Publications</a>
-              <a href="index.html#articles" class="sub">Academic Papers</a>
-              <a href="https://www.youtube.com/@ethioware" class="sub"
-                >Interviews</a
-              >
-            </div>
-            <div class="col">
-              <a href="index.html#contact" class="head">Contact Us</a>
-              <a href="mailto:info@ethioware.org" class="sub"
-                >Send Us A Message</a
-              >
-            </div>
-          </div>
-          <div
-            class="trustpilot-widget right-review"
-            data-locale="en-US"
-            data-template-id="56278e9abfbbba0bdcd568bc"
-            data-businessunit-id="6666fe238ece8b6766f5dfc3"
-            data-style-height="4rem"
-            data-style-width="100%"
-          >
-            <a
-              href="https://www.trustpilot.com/review/ethioware.org"
-              target="_blank"
-            ></a>
-          </div>
+      <a class="ethioware-link" href="index.html">At Ethioware <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero wrap" id="about" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="location-dot" aria-hidden="true"></span> Addis Ababa, Ethiopia</p>
+        <h1 id="hero-title">Anteneh<br>F. Yimmam<span class="accent">.</span></h1>
+        <p class="hero-position">Product leadership · Technical delivery · Applied research</p>
+        <p class="hero-intro" id="bio">I study how people use technology, turn evidence into product decisions, and build the systems that bring those decisions to life.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#portfolio">Explore my work <span aria-hidden="true">↓</span></a>
+          <a class="text-link" href="#contact">Let’s connect <span aria-hidden="true">↗</span></a>
         </div>
       </div>
-      <div class="copy">
-        <p class="copy copy-txt">
-          &#169; 2026 Ethioware EdTech Initiative. All Rights Reserved
-        </p>
+      <aside class="field-note" aria-label="The connection between my research and product work">
+        <div class="note-header"><span>THE THROUGH-LINE</span><span aria-hidden="true">01—03</span></div>
+        <p class="note-title">Better questions.<br>Useful technology.</p>
+        <ol class="practice-path">
+          <li><span class="path-number">01</span><div><strong>Understand people.</strong><span>Research adoption, behavior and barriers.</span></div></li>
+          <li><span class="path-number">02</span><div><strong>Make evidence count.</strong><span>Translate findings into priorities and plans.</span></div></li>
+          <li><span class="path-number">03</span><div><strong>Build &amp; deliver.</strong><span>Connect product decisions to working software.</span></div></li>
+        </ol>
+        <p class="note-footer">EDUCATION / AI / SOCIAL IMPACT</p>
+      </aside>
+    </section>
+
+
+    <section class="section wrap" id="portfolio" aria-labelledby="work-title">
+      <div class="section-heading"><div><p class="eyebrow">SELECTED WORK</p><h2 id="work-title">From decisions<br>to working systems.</h2></div><p>Hands-on builds that connect user needs, engineering choices and operational visibility.</p></div>
+      <div class="work-grid">
+        <article class="project-card">
+          <div class="project-visual wellness-visual"><img src="assets/img/well%20circle.png" alt="Well Circle mobile app interface" width="381" height="698" loading="lazy"><span class="visual-caption">WELLNESS, WITHIN REACH</span></div>
+          <div class="project-body"><p class="eyebrow">FULL-STACK PRODUCT / LEAD BUILDER</p><h3>Well Circle</h3><p>A Telegram Mini App connecting individuals and corporate teams with verified wellness providers in Addis Ababa.</p>
+            <dl class="case-notes"><div><dt>Product</dt><dd>Took a one-day hackathon MVP into a phased marketplace, community and subscription experience.</dd></div><div><dt>Engineering</dt><dd>Built across a FastAPI / SQLAlchemy / Supabase backend, React / Vite frontend and Python Telegram bot; integrated an AI concierge and multilingual UI.</dd></div><div><dt>Delivery</dt><dd>Added provider onboarding, admin reporting, error handling, route-level code splitting and navigation smoke tests.</dd></div></dl>
+            <a class="text-link" href="https://t.me/wellcirclebot" target="_blank" rel="noopener noreferrer">Open Telegram app <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+        <article class="project-card">
+          <div class="project-visual onboarding-visual"><img src="assets/img/icog.png" alt="iCog Labs intern onboarding portal" width="1065" height="443" loading="lazy"><span class="visual-caption">FROM ONBOARDING TO OUTREACH</span></div>
+          <div class="project-body"><p class="eyebrow">INTERNAL TOOL / SOLO BUILDER</p><h3>iCog Onboarding Portal</h3><p>A self-serve intern journey paired with an HR dashboard, shipped to a custom domain in approximately two days.</p>
+            <dl class="case-notes"><div><dt>Product</dt><dd>Structured a 14-day program with checklists, course resources and intern feedback.</dd></div><div><dt>Engineering</dt><dd>Built with Next.js, React and Neon Postgres; deployed on Vercel with PostHog analytics and CSV reporting.</dd></div><div><dt>Operations</dt><dd>Made cohort completion and inactivity visible to HR, using a five-day inactivity rule to surface interns needing support.</dd></div></dl>
+            <a class="text-link" href="https://icog.pro.et" target="_blank" rel="noopener noreferrer">Visit onboarding portal <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
       </div>
-    </footer>
+      <details class="more-work"><summary>More work <span>Recruitment, public-sector tools &amp; research infrastructure</span></summary>
+        <ul class="project-links">
+          <li><a href="https://alx-rt.netlify.app/" target="_blank" rel="noopener noreferrer"><strong>ALX Recruitment Tracker</strong><span>Recruitment metrics and team reporting <span aria-hidden="true">↗</span></span></a></li>
+          <li><a href="https://ewti-ims.vercel.app/dashboard/" target="_blank" rel="noopener noreferrer"><strong>Ethiopian Water &amp; Energy IMS</strong><span>Information management system <span aria-hidden="true">↗</span></span></a></li>
+          <li><a href="https://trello.com/b/x7dulL7i/research-publication-project-board" target="_blank" rel="noopener noreferrer"><strong>Youth Research Publication</strong><span>Project planning and delivery board <span aria-hidden="true">↗</span></span></a></li>
+          <li><a href="https://github.com/Ethioware-EdTech-Initiative/Data-Analysis" target="_blank" rel="noopener noreferrer"><strong>Research &amp; Data Analysis</strong><span>Explore the analysis repository <span aria-hidden="true">↗</span></span></a></li>
+        </ul>
+      </details>
+    </section>
 
-    <script src="assets/js/scrollreveal.min.js"></script>
-    <script src="assets/js/bio.js"></script>
-    <!-- Dropdown Logic -->
-    <script>
-      document.addEventListener("DOMContentLoaded", () => {
-        const projects = document.querySelectorAll(".project-clickable");
+    <section class="experience-band" id="experience" aria-labelledby="experience-title">
+      <div class="wrap section">
+        <div class="section-heading"><div><p class="eyebrow">EXPERIENCE &amp; IMPACT</p><h2 id="experience-title">Different roles.<br>One evidence-led practice.</h2></div><p>Product and project management, applied research, AI partnerships and education. Each role adds a different part of the picture.</p></div>
+        <div class="experience-list">
+          <article class="role"><div class="role-meta"><p class="role-dates">Sep 2023 – Present</p><p class="role-org">Ethioware EdTech Initiative</p><span class="role-category">Education &amp; product</span></div><div class="role-content"><h3>Education Lead &amp; Applied Research</h3><p class="role-impact">7,000+ learners. 59 schools. 60% higher feature adoption.</p><ul><li>Built and adapted a hybrid-learning product roadmap using 740+ user surveys and 50+ structured interviews.</li><li>Built a 40+ member mentor network and launched masterclasses and internship pathways with 92% participant satisfaction; collaborated with engineers from Google, Amazon and Yale, and NGO partners.</li></ul></div></article>
+          <article class="role"><div class="role-meta"><p class="role-dates">Apr 2026 – Present</p><p class="role-org">AgriData Connect</p><span class="role-category">Agri-fintech</span></div><div class="role-content"><h3>Project Manager</h3><p class="role-impact">50% shorter phased delivery time.</p><ul><li>Coordinated four development and marketing teams through prioritization and cross-team delivery planning.</li><li>Led five financial-sector stakeholder interviews and coordinated demonstrations for investors, embassies and World Bank representatives.</li></ul></div></article>
+          <article class="role"><div class="role-meta"><p class="role-dates">Mar 2025 – Present</p><p class="role-org">Hawassa University</p><span class="role-category">International research</span></div><div class="role-content"><h3>Project Research Associate</h3><p class="role-unit">Center for Advanced Computing &amp; Software Innovation</p><ul><li>Deliver research work packages for the Swiss-African Cybersecurity Community; authored two proposals, contributed to methodological design and improved survey workflows using R and Python.</li><li>Communicated findings to government and academic partners, contributing to digital-learning policy discussions; supported blended-learning implementation for 3,600 incoming freshmen.</li></ul><a class="inline-link" href="#cybersecurity">Related cybersecurity study <span aria-hidden="true">↓</span></a></div></article>
+          <article class="role"><div class="role-meta"><p class="role-dates">Apr – Jul 2026</p><p class="role-org">iCog Labs</p><span class="role-category">Applied AI</span></div><div class="role-content"><h3>Business Development</h3><p class="role-impact">Two weeks less time to outreach.</p><ul><li>Built the centralized intern-onboarding site featured above to accelerate outreach readiness.</li><li>Engaged 5+ organizations through 12+ targeted outreach efforts on applied AI adoption, partnerships and institutional product positioning.</li></ul></div></article>
+          <article class="role"><div class="role-meta"><p class="role-dates">Apr 2024 – May 2026</p><p class="role-org">ALX Ethiopia</p><span class="role-category">African Leadership International</span></div><div class="role-content"><h3>Student Ambassador, Recruitment</h3><p class="role-impact">30% enrollment growth. 45% higher candidate engagement.</p><ul><li>Organized 12+ outreach sessions reaching 2,000+ students and ran targeted digital campaigns.</li><li>Led development of an internal recruitment-metrics web tool and documented the process for continued team use.</li></ul></div></article>
+          <article class="role"><div class="role-meta"><p class="role-dates">Oct 2024 – Jun 2025</p><p class="role-org">Alenelachehu Charitable Organization</p><span class="role-category">Mental health</span></div><div class="role-content"><h3>Product Manager</h3><p class="role-impact">45% lower development cost. 15% faster delivery.</p><ul><li>Led end-to-end platform development through its June 2025 launch, using MVP testing with 30+ users and a focused feature set for Ethiopian users.</li><li>Made privacy, anonymity and confidentiality conditions of release, bringing ethical design into product scoping and quality control.</li></ul><a class="inline-link" href="https://alenelachehu.org/" target="_blank" rel="noopener noreferrer">Visit the organization <span aria-hidden="true">↗</span></a></div></article>
+          <article class="role"><div class="role-meta"><p class="role-dates">Aug – Dec 2023</p><p class="role-org">Hawassa University</p><span class="role-category">Educational technology</span></div><div class="role-content"><h3>Research Intern</h3><ul><li>Studied technology utilization across 30 private, public and international schools in Addis Ababa under Asst. Prof. Tesfaye Bayu, as part of a research mentorship sustained for four years.</li><li>Prepared and analyzed data presented to Ministry of Education representatives; the work led to the sole-authored study below.</li></ul><a class="inline-link" href="#beyond-access">Read Beyond Access <span aria-hidden="true">↓</span></a></div></article>
+        </div>
+      </div>
+    </section>
 
-        projects.forEach((project) => {
-          project.addEventListener("click", (event) => {
-            // Stop the function if a link inside the project is clicked
-            if (event.target.closest("a")) {
-              return;
-            }
+    <section class="section wrap" id="publications" aria-labelledby="research-title">
+      <div class="section-heading"><div><p class="eyebrow">RESEARCH &amp; PUBLICATIONS</p><h2 id="research-title">Understanding technology<br>beyond access.</h2></div><p>My research connects computational and social data science with public policy: how technology is adopted, who it serves and what shapes its impact.</p></div>
+      <div class="research-layout">
+        <aside class="research-note"><p class="eyebrow">RESEARCH DIRECTION</p><h3>People, evidence<br>&amp; technology policy.</h3><p>Educational-technology adoption, cybersecurity awareness and AI ecosystems in emerging-market contexts.</p><a class="button button-primary" href="assets/resumes/Anteneh-Yimmam-Research-CV.pdf" download>Research CV <span aria-hidden="true">↓</span></a><a class="inline-link" href="https://orcid.org/0009-0004-6937-9319" target="_blank" rel="noopener noreferrer">ORCID researcher profile <span aria-hidden="true">↗</span></a></aside>
+        <div class="publications-list">
+          <article class="publication" id="beyond-access"><p class="publication-label">PEER-REVIEWED JOURNAL ARTICLE <span>2024</span></p><h3>Beyond Access: Factors Influencing Students’ Utilization of Educational Technologies at Selected High Schools in Addis Ababa — A Survey Analysis</h3><p class="citation">Yimmam, A. · Sole author<br><cite>International Journal of Education, Technology and Science</cite>, 4(1), 1652–1674.</p><p>Examines educational-technology utilization using descriptive, regression and inferential statistics.</p><a class="text-link" href="https://ijets.org/index.php/IJETS/article/view/228" target="_blank" rel="noopener noreferrer">Read journal article <span aria-hidden="true">↗</span></a></article>
+          <article class="publication" id="cybersecurity"><p class="publication-label">CONFERENCE PRESENTATION <span>JUN 2026</span></p><h3>Cybersecurity Concerns in the Digital Age: Exploring Awareness, Perceptions, and Practices Among Hawassa University Students</h3><p class="citation">Bati, T. B., Kebede, T., &amp; Yimmam, A. F.<br>International Conference on Cybersecurity &amp; AI · UN Economic Commission for Africa.</p><p>Co-authored a study of 459 undergraduates across five colleges using a validated three-scale survey instrument, Welch’s t-tests, one-way ANOVA, chi-square tests and Pearson correlations.</p><p class="status-note">Presented at UN-ECA. Manuscript in preparation for journal submission.</p></article>
+          <article class="publication"><p class="publication-label">PREPRINT <span>2023</span></p><h3>Academic Motivation of High School Students at Dr. Haddis Alemayehu Secondary School</h3><p class="citation">Yimmam, A., &amp; Yimmam, B. · ScienceOpen Preprints.</p><a class="text-link" href="https://doi.org/10.14293/PR2199.000248.v2" target="_blank" rel="noopener noreferrer">Read preprint <span aria-hidden="true">↗</span></a></article>
+        </div>
+      </div>
+    </section>
 
-            const dropdown = project.querySelector(".dropdown-content");
-            const isOpen = dropdown.classList.contains("show");
+    <section class="capability-band" id="skills" aria-labelledby="skills-title"><div class="section wrap">
+      <div class="section-heading"><div><p class="eyebrow">HOW I WORK</p><h2 id="skills-title">Technical fluency.<br>Research discipline.</h2></div><p>I bring delivery coordination together with hands-on implementation and quantitative analysis.</p></div>
+      <div class="capabilities">
+        <div><span class="capability-number">01</span><h3>Product &amp; program delivery</h3><p>Roadmapping, feature prioritization, stakeholder interviews, MVP testing, cross-functional coordination, risk assessment and partner communication.</p></div>
+        <div><span class="capability-number">02</span><h3>Software &amp; systems</h3><p>Python, FastAPI, SQLAlchemy, React, Next.js, Vite, Supabase and Postgres. Application APIs, bot integrations, deployment, product analytics and admin reporting.</p><a class="inline-link" href="https://github.com/ayimmam" target="_blank" rel="noopener noreferrer">Explore GitHub <span aria-hidden="true">↗</span></a></div>
+        <div><span class="capability-number">03</span><h3>Research &amp; data</h3><p>Survey design, validated instruments, R, Python, regression, inferential statistics, data mining, academic writing, and machine-learning fundamentals.</p></div>
+      </div>
+    </div></section>
 
-            // Close all other open dropdowns
-            document
-              .querySelectorAll(".dropdown-content.show")
-              .forEach((openDropdown) => {
-                if (openDropdown !== dropdown) {
-                  openDropdown.classList.remove("show");
-                  const iframe = openDropdown.querySelector("iframe");
-                  if (iframe) iframe.src = ""; // Unload content
-                }
-              });
+    <section class="section wrap" id="education" aria-labelledby="education-title">
+      <div class="section-heading"><div><p class="eyebrow">EDUCATION &amp; RECOGNITION</p><h2 id="education-title">A foundation<br>for what comes next.</h2></div></div>
+      <div class="education-layout">
+        <div class="education-list">
+          <article class="degree"><p class="eyebrow">APR 2024 – JUN 2027, EXPECTED</p><h3>B.Sc. in Information Systems</h3><p>Hawassa University · Ethiopia</p><p class="gpa">3.88<span>/ 4.0 GPA</span></p><p>Coursework: Data Structures &amp; Algorithms, Statistics, Data Mining, System Analysis &amp; Design, Database Design and Project Management.</p></article>
+          <article class="education-item"><p class="role-dates">Sep 2025 · Belgium</p><h3>Blended Intensive Programme</h3><p>Thomas More University of Applied Sciences</p><p>Team lead for “Lowering Barriers for Minority in Retail,” an applied research project with peers from 60+ nationalities.</p></article>
+          <article class="education-item"><p class="role-dates">Aug – Oct 2023</p><h3>Machine Learning Certificate, Data Science</h3><p>Indian Institute of Technology, Madras</p><p>Evaluated, trained and designed six machine-learning models in Python.</p></article>
+          <article class="education-item"><p class="role-dates">Apr – Jun 2024</p><h3>Entrepreneurial Studies</h3><p>Holberton School · Short non-degree programme</p></article>
+        </div>
+        <div class="recognition" id="credentials">
+          <h3>Selected recognition</h3>
+          <ul class="awards"><li><span>2026</span><div><strong>Winner · Hospitality Hackathon</strong><p>June</p></div></li><li><span>2026</span><div><strong>National Finalist</strong><p>Agricultural Transformation Innovation Challenge · February</p></div></li><li><span>2024</span><div><strong>Ecosystem Hero · Regional Finalist</strong><p>East African Startup Awards · Ethioware EdTech Initiative</p></div></li><li><span>2023</span><div><strong>Top 100</strong><p>Google Sub-Saharan Africa Students Summit</p></div></li></ul>
+          <details class="training"><summary>Certifications &amp; further training</summary><ul><li>Google Project Management Professional Certificate · Oct 2025</li><li>Practical Application of Generative AI for Project Managers · PMI, Mar 2026</li><li>Data Analytics for Project Management · Oct 2025</li><li>Data Analysis with R Programming</li><li>AI Fluency: Framework &amp; Foundations</li><li>UNITAR Climate-Smart Agriculture</li><li>Khanmigo for Educators</li><li>Teaching Certificate of Appreciation</li></ul></details>
+          <div class="languages"><h3>Languages</h3><p>Amharic · C2, native<br>English · C1<br>Arabic · B2<br>French · A1</p><p class="fine-print">Self-assessed CEFR levels.</p></div>
+        </div>
+      </div>
+    </section>
 
-            // Toggle the clicked dropdown
-            if (isOpen) {
-              dropdown.classList.remove("show");
-              const iframe = dropdown.querySelector("iframe");
-              if (iframe) iframe.src = ""; // Unload content to stop video/audio
-            } else {
-              // Read the full embed URL directly from the new attribute
-              const embedUrl = project.getAttribute("data-embed-url");
-              const iframe = dropdown.querySelector("iframe");
+    <section class="media-section wrap" id="media" aria-labelledby="media-title"><div><p class="eyebrow">IN CONVERSATION</p><h2 id="media-title">Ideas beyond the page.</h2></div><div class="media-links"><a href="https://www.youtube.com/watch?v=S53crEIR5uc" target="_blank" rel="noopener noreferrer"><span>01</span><div><strong>EdTech Mondays</strong><p>Shega Media · Watch the conversation</p></div><span aria-hidden="true">↗</span></a><a href="https://www.youtube.com/watch?v=rJLAD19idr0" target="_blank" rel="noopener noreferrer"><span>02</span><div><strong>Interview with EAI’s Director of Research</strong><p>Exploring research and artificial intelligence</p></div><span aria-hidden="true">↗</span></a></div></section>
 
-              if (embedUrl && iframe) {
-                // Set the iframe source directly to the stored URL
-                iframe.src = embedUrl;
-              }
-              dropdown.classList.add("show");
-            }
-          });
-        });
-      });
-    </script>
-  <!-- Chatbot disabled for now: not ready. <script src="/assets/js/chatbot.js" defer></script> -->
-  </body>
+    <section class="contact-section" id="contact" aria-labelledby="contact-title"><div class="wrap contact-inner">
+      <div><p class="eyebrow">LET’S CONNECT</p><h2 id="contact-title">Good work starts<br>with a conversation.</h2><p>I welcome conversations about building useful products, leading technical delivery, and research in social data science and technology policy.</p><div class="contact-emails"><a href="mailto:anteneh@ethioware.org">anteneh@ethioware.org <span aria-hidden="true">↗</span></a><a href="mailto:antenehy@hu.edu.et">antenehy@hu.edu.et <span class="email-label">Research &amp; academic inquiries</span></a></div></div>
+      <div class="contact-resources"><p class="eyebrow">TAKE A CLOSER LOOK</p><a class="resource-link" href="assets/resumes/Anteneh-Yimmam-Product-Resume.pdf" download><span><strong>Product résumé</strong><small>Product strategy &amp; technical delivery · PDF</small></span><span aria-hidden="true">↓</span></a><a class="resource-link" href="assets/resumes/Anteneh-Yimmam-Research-CV.pdf" download><span><strong>Research CV</strong><small>Publications, methods &amp; academic record · PDF</small></span><span aria-hidden="true">↓</span></a><a class="resource-link compact-resource" href="assets/resumes/Anteneh-Yimmam-Research-Resume.pdf" download><span>Concise research résumé · PDF</span><span aria-hidden="true">↓</span></a><div class="contact-socials"><a href="https://www.linkedin.com/in/anteneh-yimmam0" target="_blank" rel="noopener noreferrer">LinkedIn <span aria-hidden="true">↗</span></a><a href="https://github.com/ayimmam" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a><a href="tel:+251988978263">Phone <span aria-hidden="true">↗</span></a></div></div>
+    </div></section>
+  </main>
+  <footer class="site-footer wrap"><p>© 2026 Anteneh F. Yimmam</p><a href="index.html">Part of the Ethioware story <span aria-hidden="true">↗</span></a><a href="#about">Back to top <span aria-hidden="true">↑</span></a></footer>
+</body>
 </html>

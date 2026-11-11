@@ -25,3 +25,9 @@ id_rsa*
 !/chatbot/knowledge/40-partnerships.md
 !/chatbot/knowledge/50-research-scholars.md
 !/chatbot/knowledge/90-faq.md
+
+# Public-account secrets use the existing any-depth config.php exclusion.
+.env
+.env.*
+playwright-report/
+test-results/

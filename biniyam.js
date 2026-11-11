@@ -53,7 +53,9 @@ document.querySelectorAll('.social-icon').forEach(icon => {
 // Optional: Smooth scroll for anchor links (if you add a navbar)
 document.querySelectorAll('a[href^="#"]').forEach(link => {
     link.addEventListener('click', function (e) {
-        const target = document.querySelector(this.getAttribute('href'));
+        const href = this.getAttribute('href');
+        if (!href || href === '#') return;
+        const target = document.getElementById(href.slice(1));
         if (target) {
             e.preventDefault();
             target.scrollIntoView({ behavior: 'smooth' });

@@ -288,8 +288,11 @@
   }
 </style>
 <link rel="stylesheet" href="../assets/css/apple.css?v=20261008" />
+<link rel="stylesheet" href="/assets/css/states.css?v=20261024">
+<script src="/assets/js/reliability.js?v=20261024"></script>
+<script src="/assets/js/public-auth.js?v=20261024" defer></script>
 </head>
-<body>
+<body><noscript><p style="padding:20px;background:#fff;color:#183a61">This form needs JavaScript for its step-by-step view. <a href="/forms.php?type=research">Use the accessible registration form</a> or <a href="mailto:info@ethioware.org">contact Ethioware</a>.</p></noscript>
 
 <div class="hero">
   <svg class="hero-logo" viewBox="0 0 1092 1092" xmlns="http://www.w3.org/2000/svg">
@@ -482,11 +485,7 @@
 
     try {
       const formData = new FormData(form);
-      const response = await fetch('save_signup.php', {
-        method: 'POST',
-        body: formData,
-      });
-      const data = await response.json();
+      const data = await Ethioware.submit('/research-scholars/save_signup.php', formData);
 
       if (data.success) {
         formMsg.classList.add('show', 'success');
@@ -500,10 +499,10 @@
       }
     } catch (err) {
       formMsg.classList.add('show', 'error');
-      formMsg.textContent = 'Network error — please check your connection and try again.';
+      Ethioware.showError(formMsg, err, form);
+      Ethioware.cooldown(submitBtn, err, 'Submit Early Interest');
     } finally {
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Submit Early Interest';
+      if (submitBtn.textContent !== 'Please wait…') { submitBtn.disabled = false; submitBtn.textContent = 'Submit Early Interest'; }
     }
   });
 </script>

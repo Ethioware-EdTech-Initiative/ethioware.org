@@ -4,8 +4,10 @@
   "description": "[![Website](https://img.shields.io/badge/Website-ethioware.org-blue)](https://ethioware.org) [![Status](https://img.shields.io/badge/Status-Active-success)](https://ethioware.org)",
   "main": "biniyam.js",
   "scripts": {
-    "lint:html": "awk '!/^#/ && NF' ci/primary-html.txt | xargs html-validate",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "lint:html": "html-validate \"*.html\" \"certificates/*.html\" \"research-scholars/*.html\" \"cognify/*.html\" \"pages/*.html\"",
+    "test": "node --test tests/*.test.js",
+    "check:js": "python3 ci/check-code.py",
+    "build:css": "tailwindcss -i assets/css/tailwind.source.css -o assets/css/tailwind.css --minify"
   },
   "repository": {
     "type": "git",
@@ -19,6 +21,11 @@
   },
   "homepage": "https://github.com/Ethioware/ethioware.et#readme",
   "devDependencies": {
-    "html-validate": "^8.29.0"
+    "html-validate": "^8.29.0",
+    "jsdom": "^26.1.0",
+    "tailwindcss": "^3.4.19"
+  },
+  "overrides": {
+    "postcss-selector-parser": "7.1.7"
   }
 }

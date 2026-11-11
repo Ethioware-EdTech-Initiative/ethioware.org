@@ -118,13 +118,13 @@ function chatbot_gemini_request(string $model, string $systemPrompt, array $hist
     $body = curl_exec($ch);
     $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $curlError = curl_error($ch);
-    curl_close($ch);
+    unset($ch);
 
     if ($body === false || $curlError) {
         return ['ok' => false, 'data' => null, 'http_code' => 0, 'error' => $curlError ?: 'curl failed'];
     }
     if ($httpCode < 200 || $httpCode >= 300) {
-        error_log("chatbot: Gemini ($model) HTTP $httpCode: " . substr($body, 0, 500));
+        error_log("chatbot: Gemini ($model) HTTP $httpCode: " . '[response redacted]');
         return ['ok' => false, 'data' => null, 'http_code' => $httpCode, 'error' => "HTTP $httpCode"];
     }
 
@@ -139,7 +139,7 @@ function chatbot_gemini_request(string $model, string $systemPrompt, array $hist
 
     if ($rawText === null) {
         $why = $blockReason ? "blocked ($blockReason)" : ($finishReason ? "finishReason $finishReason" : 'no reason given');
-        error_log("chatbot: Gemini ($model) returned no text — $why: " . substr($body, 0, 500));
+        error_log("chatbot: Gemini ($model) returned no text — $why: " . '[response redacted]');
         return ['ok' => false, 'data' => null, 'http_code' => $httpCode, 'error' => 'no candidate text'];
     }
 
@@ -158,7 +158,7 @@ function chatbot_gemini_request(string $model, string $systemPrompt, array $hist
     }
 
     error_log("chatbot: Gemini ($model) structured output did not parse (finishReason "
-        . ($finishReason ?? 'none') . '): ' . substr($rawText, 0, 500));
+        . ($finishReason ?? 'none') . '): ' . '[response redacted]');
     return ['ok' => false, 'data' => null, 'http_code' => $httpCode, 'error' => 'malformed structured output'];
 }
 

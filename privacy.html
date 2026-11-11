@@ -255,7 +255,10 @@
       }
     </style>
   <link rel="stylesheet" href="assets/css/apple.css?v=20261008" />
-  </head>
+  <link rel="stylesheet" href="/assets/css/states.css?v=20261024">
+<script src="/assets/js/reliability.js?v=20261024"></script>
+<script src="/assets/js/public-auth.js?v=20261024" defer></script>
+</head>
   <body>
     <header class="header" id="header">
       <nav class="nav container">
@@ -396,7 +399,14 @@
           </ul>
         </div>
       </section>
-    </main>
+    <section aria-labelledby="account-privacy-title" style="max-width:900px;margin:32px auto;padding:24px">
+<h2 id="account-privacy-title">Accounts and service preferences</h2>
+<p>Signing in is optional for reading our public website. We use Clerk to provide secure sign-in. After signing in, you may save your name, verified email, how you would like to join Ethioware, and your service interests. We ask for education stage only for learners and offer optional organization and Telegram details when relevant.</p>
+<p>We store your preferences and follow-up permission in our service records and may synchronize them with our customer relationship management system so the right team can help you. Creating an account does not enroll you in a program, confirm a donation, or subscribe you to marketing. Permission to contact you about selected services is optional and can be withdrawn in Your preferences.</p>
+<p>You can remove your service profile from Your preferences. This requests removal from our CRM; existing program applications and your sign-in account are handled separately. Use your account menu to manage your sign-in account, or contact <a href="mailto:info@ethioware.org">info@ethioware.org</a> for access, correction, deletion, guardian-related questions, or help with a learner’s information.</p>
+<p>We use temporary browser session storage to remember whether you dismissed the sign-in invitation. If offline support is enabled, your browser may keep a public offline help page. We do not put sign-in tokens or submitted form details in this offline cache.</p>
+</section>
+</main>
 
     <footer class="ft">
       <div class="bars">
@@ -524,8 +534,8 @@
       const isLocalStorageAvailable = () => {
         try {
           const test = "test";
-          localStorage.setItem(test, test);
-          localStorage.removeItem(test);
+          Ethioware.local.setItem(test, test);
+          Ethioware.local.removeItem(test);
           return true;
         } catch (e) {
           return false;
@@ -537,7 +547,7 @@
       // Check if dark mode is preferred in system settings or stored locally
       const getPreferredTheme = () => {
         if (storageAvailable) {
-          return localStorage.getItem("selected-theme");
+          return Ethioware.local.getItem("selected-theme");
         }
         return window.matchMedia("(prefers-color-scheme: dark)").matches
           ? darkTheme
@@ -546,7 +556,7 @@
 
       const getPreferredIcon = () => {
         if (storageAvailable) {
-          return localStorage.getItem("selected-icon");
+          return Ethioware.local.getItem("selected-icon");
         }
         return window.matchMedia("(prefers-color-scheme: dark)").matches
           ? iconTheme
@@ -582,11 +592,11 @@
 
         // We save the theme and the current icon
         if (storageAvailable) {
-          localStorage.setItem(
+          Ethioware.local.setItem(
             "selected-theme",
             document.body.classList.contains(darkTheme) ? darkTheme : null
           );
-          localStorage.setItem(
+          Ethioware.local.setItem(
             "selected-icon",
             themeButton.classList.contains(iconTheme) ? iconTheme : "bx-moon"
           );
@@ -600,6 +610,6 @@
         }
       });
     </script>
-  <!-- Chatbot disabled for now: not ready. <script src="/assets/js/chatbot.js" defer></script> -->
+  <!-- Chatbot disabled for now: not ready. <script src="/assets/js/chatbot.js?v=20261024" defer></script> -->
   </body>
 </html>

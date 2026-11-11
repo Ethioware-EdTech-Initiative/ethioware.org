@@ -30,7 +30,7 @@ REF_RE = re.compile(r'(?:src|href|poster)\s*=\s*"([^"]+)"', re.IGNORECASE)
 SCRIPT_STYLE_RE = re.compile(r"<(script|style)\b[^>]*>.*?</\1>", re.IGNORECASE | re.DOTALL)
 SKIP_PREFIX = ("http://", "https://", "//", "#", "mailto:", "tel:", "data:",
                "javascript:")
-HTML_DIRS = (".", "certificates", "pages", "cognify")
+HTML_DIRS = (".", "certificates", "pages", "cognify", "research-scholars")
 
 
 def served_base(html_relpath):

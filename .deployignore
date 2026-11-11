@@ -53,3 +53,22 @@ config.php
 *Early Registration*.pdf
 PageSpeed*.pdf
 Website Grader*.pdf
+
+# Local implementation and test artifacts. Workers must be provisioned outside docroot.
+/api/lib/.DS_Store
+/SKILL.md
+/skills-lock.json
+/scripts/
+/tests/
+/playwright-report/
+/test-results/
+/tailwind.config.cjs
+/research-scholars/schema.sql
+/api/config.example.php
+
+# Environment files and generated caches must remain private.
+.env
+.env.*
+*.pyc
+__pycache__/
+/.agents/

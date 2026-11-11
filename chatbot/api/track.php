@@ -38,7 +38,9 @@ if ($origin) {
     }
 }
 
-$raw = file_get_contents('php://input');
+if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 4096) chatbot_track_fail(413, 'Request too large.');
+$raw = file_get_contents('php://input', false, null, 0, 4097);
+if (strlen($raw) > 4096) chatbot_track_fail(413, 'Request too large.');
 $input = json_decode($raw, true);
 if (!is_array($input)) {
     chatbot_track_fail(400, 'Invalid request body.');

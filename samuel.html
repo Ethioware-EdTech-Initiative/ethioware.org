@@ -66,8 +66,8 @@
             const iconTheme = 'ri-sun-line';
 
             // Previously selected topic (if user selected)
-            const selectedTheme = localStorage.getItem('selected-theme');
-            const selectedIcon = localStorage.getItem('selected-icon');
+            const selectedTheme = Ethioware.local.getItem('selected-theme');
+            const selectedIcon = Ethioware.local.getItem('selected-icon');
 
             // We obtain the current theme that the interface has by validating the dark-theme class
             const getCurrentTheme = () => document.body.classList.contains(darkTheme) ? 'dark' : 'light';
@@ -84,8 +84,8 @@
                 document.body.classList.toggle(darkTheme);
                 themeButton.classList.toggle(iconTheme);
                 // We save the theme and the current icon that the user chose
-                localStorage.setItem('selected-theme', getCurrentTheme());
-                localStorage.setItem('selected-icon', getCurrentIcon());
+                Ethioware.local.setItem('selected-theme', getCurrentTheme());
+                Ethioware.local.setItem('selected-icon', getCurrentIcon());
             });
             // themeButton is an <i role="button">, not a real <button>, so Enter/Space needs wiring by hand.
             themeButton.addEventListener('keydown', (event) => {
@@ -97,6 +97,9 @@
         });
     </script>
 <link rel="stylesheet" href="assets/css/apple.css?v=20261008" />
+<link rel="stylesheet" href="/assets/css/states.css?v=20261024">
+<script src="/assets/js/reliability.js?v=20261024"></script>
+<script src="/assets/js/public-auth.js?v=20261024" defer></script>
 </head>
 <body>
     <!-- NAVBAR -->
@@ -692,9 +695,9 @@
     </footer>
 
     <!-- SCRIPTS -->
-    <script src="assets/js/scrollreveal.min.js"></script>
-    <script src="assets/js/bio.js"></script>
-<!-- Chatbot disabled for now: not ready. <script src="/assets/js/chatbot.js" defer></script> -->
+    <script src="assets/js/scrollreveal.min.js?v=20261024"></script>
+    <script src="assets/js/bio.js?v=20261024"></script>
+<!-- Chatbot disabled for now: not ready. <script src="/assets/js/chatbot.js?v=20261024" defer></script> -->
 </body>
 </html>
 

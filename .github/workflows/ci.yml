@@ -60,14 +60,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: node --check on checked-in scripts
-        run: |
-          set -e
-          for f in biniyam.js cognify/auth.js assets/js/chatbot.js assets/js/sendmail.js; do
-            if [ -f "$f" ]; then
-              node --check "$f"
-            fi
-          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run check:js
+      - run: npm test
+      - run: node ci/page-smoke.cjs
+      - run: npm run build:css
+      - run: git diff --exit-code assets/css/tailwind.css
 
   cert-routes:
     name: Certificate short URLs resolve
@@ -100,6 +102,10 @@ jobs:
         # chatbot/admin/clerk.php verifies RS256 tokens by hand (no Composer on
         # cPanel), so its accept/reject rules are covered by real assertions.
         run: php ci/clerk-auth-test.php
+      - name: Public authentication regression tests
+        run: php ci/public-auth-test.php
+      - name: Native forms and error responses
+        run: python3 ci/http-smoke-test.py
       - name: Chatbot knowledge, prompt and gate tests
         # Guards what the bot is allowed to say: no unfinished placeholders in
         # the knowledge base, partnership content withheld until the gate is
@@ -109,6 +115,32 @@ jobs:
         run: php ci/chatbot-content-test.php
       - name: Reviewed knowledge publication boundary
         run: python3 ci/chatbot-knowledge-check.py
+
+  database:
+    name: Transaction and webhook integration
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install database client
+        run: sudo apt-get update && sudo apt-get install -y mariadb-client apache2
+      - name: Apache routing and internal-file protection
+        run: python3 ci/apache-smoke-test.py
+      - name: Real transactional fault tests
+        env:
+          TEST_MYSQL_HOST: 127.0.0.1
+          TEST_MYSQL_PORT: "3306"
+          TEST_MYSQL_USER: root
+        run: python3 ci/database-test.py
 
   guard:
     name: Repo hygiene & secret guard
@@ -138,6 +170,7 @@ jobs:
             echo "::error::A private key appears to be committed — remove it and rotate it."
             exit 1
           fi
+      - run: python3 ci/check-secrets.py
       - name: Required deploy files are present
         run: |
           test -f .deployignore || { echo "::error::.deployignore missing"; exit 1; }
@@ -147,7 +180,7 @@ jobs:
     runs-on: ubuntu-latest
     # Gate: every test job must pass first. If any fails, deploy is skipped.
     needs:
-      [html-primary, links-offline, js-syntax, cert-routes, assets, php-syntax, guard]
+      [html-primary, links-offline, js-syntax, cert-routes, assets, php-syntax, database, guard]
     # Only deploy real pushes to master (not PRs); allow manual dispatch too.
     if: >-
       github.ref == 'refs/heads/master' &&

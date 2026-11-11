@@ -6,26 +6,7 @@
     <title>EthioWare Pre-Training Application</title>
     <meta name="description" content="Apply to Ethioware's pre-training readiness program — expert-led online sessions helping African high-school graduates choose an intentional career path." />
     <link rel="canonical" href="https://ethioware.org/apply.html" />
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      // Brand blue (hsl(215, 80%, 32%), the same --first-color used across
-      // the rest of the site) in place of Tailwind's generic default blue,
-      // so this page reads as the same site as index.html / pay.html.
-      tailwind.config = {
-        theme: {
-          extend: {
-            colors: {
-              blue: {
-                50: '#dfe9f6',
-                500: '#104793',
-                600: '#104793',
-                700: '#103870',
-              },
-            },
-          },
-        },
-      };
-    </script>
+    <link rel="stylesheet" href="/assets/css/tailwind.css?v=20261024">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -174,8 +155,11 @@
       }
     </script>
 <link rel="stylesheet" href="assets/css/apple.css?v=20261008" />
+<link rel="stylesheet" href="/assets/css/states.css?v=20261024">
+<script src="/assets/js/reliability.js?v=20261024"></script>
+<script src="/assets/js/public-auth.js?v=20261024" defer></script>
 </head>
-<body class="flex items-center justify-center min-h-screen p-4">
+<body class="flex items-center justify-center min-h-screen p-4"><noscript><p style="padding:20px;background:#fff;color:#183a61">This form needs JavaScript for its step-by-step view. <a href="/forms.php?type=apply">Use the accessible registration form</a> or <a href="mailto:info@ethioware.org">contact Ethioware</a>.</p></noscript>
 
     <div id="form-wrapper" class="w-full max-w-2xl p-4 md:p-8">
         <!-- Progress Bar -->
@@ -346,6 +330,7 @@
     const totalQuestions = 11;        // last slide index that participates in the flow
     const DESC_SLIDE = 6;             // program-description slide (no input)
     const formData = {};
+    let autoAdvanceTimer;
 
     function reportEmbedHeight() {
         if (!document.documentElement.classList.contains('is-embedded') || window.parent === window) return;
@@ -368,12 +353,12 @@
     (function captureChatbotRef() {
         const ref = new URLSearchParams(location.search).get('ref');
         if (ref && /^[0-9a-f-]{36}$/i.test(ref)) {
-            sessionStorage.setItem('cb_ref', ref);
+            Ethioware.session.setItem('cb_ref', ref);
             chatbotTrackBeacon('apply_started');
         }
     })();
     function chatbotTrackBeacon(event, detail) {
-        const token = sessionStorage.getItem('cb_ref');
+        const token = Ethioware.session.getItem('cb_ref');
         if (!token || !navigator.sendBeacon) return;
         const body = JSON.stringify({
             token, event,
@@ -474,6 +459,8 @@
     }
 
     function nextQuestion() {
+        clearTimeout(autoAdvanceTimer);
+        if (applicationBusy) return;
         if (currentQuestion > 0 && !validateAndSaveCurrent()) {
             return; // Stop if validation fails
         }
@@ -491,6 +478,7 @@
     }
 
     function prevQuestion() {
+        clearTimeout(autoAdvanceTimer);
         // Step back one slide. No validation; typed values and selections persist
         // in the DOM, so nothing is lost.
         if (currentQuestion > 1) {
@@ -546,7 +534,8 @@
             radioInput.checked = true;
         }
         // Automatically advance after a short delay
-        setTimeout(nextQuestion, 400);
+        clearTimeout(autoAdvanceTimer);
+        autoAdvanceTimer = setTimeout(nextQuestion, 400);
     }
 
     // The custom radio options are plain <div>s (styled, animated selection
@@ -567,46 +556,38 @@
     }
 
     function updateProgressBar() {
-        const progress = (currentQuestion / totalQuestions) * 100;
+        const progress = (Math.min(currentQuestion, totalQuestions) / (totalQuestions + 1)) * 100;
         document.getElementById('progress-bar').style.width = `${progress}%`;
     }
 
+    let applicationBusy = false;
     async function submitForm() {
-        const formWrapper = document.getElementById('form-wrapper');
-        formWrapper.classList.remove('max-w-2xl');
-        formWrapper.classList.add('max-w-4xl');
-
-        document.getElementById('form-container').style.display = 'none';
-        document.getElementById('final-slide').classList.remove('hidden');
-        document.getElementById('progress-bar').style.width = '100%';
-        reportEmbedHeight();
-
-        const submissionMessage = document.getElementById('submission-message');
-
-        // Include the honeypot value so the server can reject bots.
+        if (applicationBusy) return;
+        const button = document.getElementById('next-btn');
+        applicationBusy = true; button.disabled = true; button.textContent = 'Submitting…';
+        let errorNode = document.getElementById('application-error');
+        if (!errorNode) {
+            errorNode = document.createElement('p'); errorNode.id = 'application-error'; errorNode.className = 'ew-form-error';
+            document.getElementById('form-container').append(errorNode);
+        }
+        errorNode.hidden = true;
         const payload = Object.assign({}, formData);
-        payload.website = (document.getElementById('hp-website') || {}).value || '';
-        // Link back to the chatbot referral, if the visitor arrived via one.
-        const chatRef = sessionStorage.getItem('cb_ref');
-        if (chatRef) payload.chat_ref = chatRef;
-
+        payload.website = document.getElementById('hp-website')?.value || '';
+        const chatRef = Ethioware.session.getItem('cb_ref'); if (chatRef) payload.chat_ref = chatRef;
         try {
-            const response = await fetch(SUBMIT_URL, {
-                method: 'POST',
-                body: new URLSearchParams(payload).toString(),
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-            });
-            const data = await response.json().catch(() => ({}));
-            if (response.ok && data.success) {
-                submissionMessage.textContent = data.message || "Application received! We’ll be in touch soon.";
-                submissionMessage.className = 'mt-6 text-green-600 font-medium';
-            } else {
-                throw new Error((data && data.message) || ('HTTP ' + response.status));
-            }
+            const data = await Ethioware.submit(SUBMIT_URL, new URLSearchParams(payload));
+            document.getElementById('form-container').style.display = 'none';
+            document.getElementById('final-slide').classList.remove('hidden');
+            document.getElementById('progress-bar').style.width = '100%';
+            document.getElementById('submission-message').textContent = data.message;
         } catch (error) {
-            console.error('Error submitting application:', error);
-            submissionMessage.textContent = "There was an error submitting your application. Please email info@ethioware.org and we'll help.";
-            submissionMessage.className = 'mt-6 text-red-600 font-medium';
+            currentQuestion = totalQuestions; showQuestion(currentQuestion);
+            errorNode.hidden = false; Ethioware.showError(errorNode, error);
+            Ethioware.cooldown(button, error, 'Retry submission');
+        } finally {
+            applicationBusy = false;
+            if (button.textContent !== 'Please wait…') { button.disabled = false; button.textContent = 'Retry submission'; }
+            reportEmbedHeight();
         }
     }
 
@@ -616,6 +597,6 @@
     window.addEventListener('load', reportEmbedHeight);
     window.addEventListener('resize', reportEmbedHeight);
 </script>
-<!-- Chatbot disabled for now: not ready. <script src="/assets/js/chatbot.js" defer></script> -->
+<!-- Chatbot disabled for now: not ready. <script src="/assets/js/chatbot.js?v=20261024" defer></script> -->
 </body>
 </html>

@@ -27,7 +27,7 @@ function sendMail(event) {
     const params = { email, subject, message };
 
     // Disable submit button to prevent duplicate submissions
-    const submitButton = event.target;
+    const submitButton = event.submitter || event.currentTarget?.querySelector('button[type=submit]') || event.target;
     submitButton.disabled = true;
 
     // -----------------------------------------------------------------------
@@ -42,14 +42,10 @@ function sendMail(event) {
         formData.append("subject", subject);
         formData.append("message", message);
 
-        fetch("/_instatic/form/submit", {
+        Ethioware.request("/_instatic/form/submit", {
             method: "POST",
             body: formData,
         })
-            .then((resp) => {
-                if (!resp.ok) throw new Error(`Server error: ${resp.status}`);
-                return resp.json();
-            })
             .then(() => {
                 alert("Message sent successfully!");
                 document.getElementById("contactForm").reset();
@@ -65,6 +61,10 @@ function sendMail(event) {
     }
 
     // Legacy EmailJS path — active until Instatic cutover (P4-4).
+    if (typeof emailjs === 'undefined') {
+        alert('Contact delivery is temporarily unavailable. Please email info@ethioware.org.');
+        submitButton.disabled = false; return;
+    }
     emailjs
         .send("service_vgahbke", "template_bayaxj4", params)
         .then(() => {

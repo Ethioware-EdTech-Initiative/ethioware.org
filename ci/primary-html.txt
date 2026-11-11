@@ -11,3 +11,10 @@ samuel.html
 biniyam.html
 cognify/auth.html
 pages/template.html
+
+research-scholars/index.html
+research-scholars/signup.html
+ethioware_supporter_registration.html
+404.html
+503.html
+offline.html

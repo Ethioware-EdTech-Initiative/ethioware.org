@@ -1,116 +1,15 @@
-# Cognify Auth Website
+# Cognify authentication integration
 
-This folder contains the authentication website implementation for Cognify that should be hosted at `ethioware.org/cognify`.
+The page uses Google Identity to obtain a credential, then exchanges it with the external Cognify backend. JWTs must never be returned to this page for URL/localStorage persistence.
 
-## Files
+The external backend and Chrome extension are not in this repository. They must be upgraded with the page; the old JWT response contract is no longer accepted.
 
-- **auth.html** - Main authentication page with Google Sign-In
-- **auth.js** - JavaScript for handling OAuth flow and token exchange
-- **auth.css** - Styling for the authentication page
+Extension sign-in starts at `/cognify/auth?source=extension&state=...&code_challenge=...`. The extension creates a random state (32–128 URL-safe characters), retains its PKCE verifier, and supplies an S256 challenge (43 URL-safe characters).
 
-## Deployment Instructions
+`POST /cognify/api/v1/auth/exchange` receives `googleToken`, `mode: extension_code`, `state`, `codeChallenge`, and `codeChallengeMethod: S256`. It must return `{success:true, authorizationCode, state}`. The random, one-use authorization code must expire quickly and be bound to the challenge and extension client. The page returns `?code=...&state=...&success=true` through its same-origin URL. The extension validates state and redeems the code with its retained verifier. The backend must verify Google credentials and enforce the client/PKCE binding.
 
-### 1. Upload Files to Server
+Web mode sends `mode: web_session`; the backend establishes a secure HttpOnly SameSite session cookie and returns `{success:true, sessionEstablished:true}`. No browser JWT storage is used.
 
-Upload all files from this folder to your web server at:
-```
-ethioware.org/cognify/
-```
+The exposed legacy JWT secret has been removed from this source. **Rotate it on the actual backend** and invalidate affected sessions as appropriate. The prior value remains in Git history; removing a line does not resolve the exposure.
 
-File structure should be:
-```
-ethioware.org/cognify/
-├── auth.html
-├── auth.js
-└── auth.css
-```
-
-### 2. Backend API Endpoint
-
-Ensure your backend server is accessible at:
-```
-https://ethioware.org/cognify/api/v1/auth/exchange
-```
-
-This endpoint should accept POST requests with:
-```json
-{
-  "googleToken": "google-oauth-jwt-token"
-}
-```
-
-And return:
-```json
-{
-  "jwt": "backend-jwt-token",
-  "user": {
-    "googleId": "user-id",
-    "displayName": "User Name",
-    "email": "user@example.com"
-  }
-}
-```
-
-### 3. Google OAuth Configuration
-
-The Google Client ID is already configured in `auth.html`:
-```
-615874094558-7vat1vkdihe0htgq9siljg7sgk4sjlnv.apps.googleusercontent.com
-```
-
-Make sure this Client ID is configured in Google Cloud Console with:
-- **Authorized JavaScript origins**: `https://ethioware.org`
-- **Authorized redirect URIs**: `https://ethioware.org/cognify/*`
-
-### 4. CORS Configuration
-
-If your backend API is on a different domain, ensure CORS headers are set:
-```
-Access-Control-Allow-Origin: https://ethioware.org
-Access-Control-Allow-Methods: POST, OPTIONS
-Access-Control-Allow-Headers: Content-Type
-```
-
-### 5. Testing
-
-1. Open `https://ethioware.org/cognify/auth.html` in a browser
-2. Click "Sign in with Google"
-3. Complete Google authentication
-4. Verify redirect with token in URL: `?token=xxx&success=true`
-
-## How It Works
-
-1. **Extension opens auth page**: Chrome extension opens `https://ethioware.org/cognify/auth?source=extension`
-
-2. **User signs in**: User clicks Google Sign-In button and authenticates
-
-3. **Token received**: Google returns a JWT credential
-
-4. **Redirect to extension**: 
-   - If opened from extension: Redirects with token in URL (`?token=xxx&success=true`)
-   - Extension detects URL change and extracts token
-   - Extension exchanges token for backend JWT via `/api/v1/auth/exchange`
-
-5. **JWT stored**: Extension stores backend JWT in Chrome storage for future API calls
-
-## Customization
-
-- **Styling**: Modify `auth.css` to match your brand
-- **Layout**: Edit `auth.html` for different layouts
-- **Behavior**: Adjust `auth.js` for different flow requirements
-
-## Troubleshooting
-
-### Token not being detected by extension
-- Ensure URL includes `?source=extension` parameter
-- Check that extension has permission for `https://ethioware.org/*`
-- Verify token is in URL after redirect
-
-### CORS errors
-- Check backend CORS configuration
-- Ensure `Access-Control-Allow-Origin` includes your domain
-
-### Google Sign-In not working
-- Verify Client ID is correct in `auth.html`
-- Check Google Cloud Console OAuth configuration
-- Ensure authorized origins include `https://ethioware.org`
+See [deployment dependencies](../docs/RELIABILITY_AUTH_ROLLOUT.md) for details. Never restore the old secret or token-URL flow as a fallback.

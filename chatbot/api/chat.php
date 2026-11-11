@@ -32,7 +32,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     chatbot_fail(405, 'Invalid request method.');
 }
 
-$raw = file_get_contents('php://input');
+if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 16384) chatbot_fail(413, 'Request too large.');
+$raw = file_get_contents('php://input', false, null, 0, 16385);
+if (strlen($raw) > 16384) chatbot_fail(413, 'Request too large.');
 $input = json_decode($raw, true);
 if (!is_array($input)) {
     chatbot_fail(400, 'Invalid request body.');
@@ -53,6 +55,8 @@ $page = chatbot_clean($input['page'] ?? null);
 if ($page !== null) $page = mb_substr($page, 0, 255);
 
 $conn = chatbot_db();
+// Applies to message, gate, and contact requests before any external call.
+ew_rate_limit($conn, 'chatbot', 60);
 $lead = chatbot_ensure_lead($conn, $sessionId, $page);
 $conversation = chatbot_get_conversation($conn, $sessionId, $ip);
 

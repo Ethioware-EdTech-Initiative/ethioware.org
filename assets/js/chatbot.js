@@ -100,7 +100,7 @@
   // "a chat exists" (§6.2) distinguish a fresh visit from a returning one
   // and choose greeting vs. unread-dot.
   function getOrCreateSessionId() {
-    var id = sessionStorage.getItem(SESSION_KEY);
+    var id = Ethioware.session.getItem(SESSION_KEY);
     if (!id) id = uuid4();
     return id;
   }
@@ -122,12 +122,12 @@
     var link = document.createElement('link');
     link.id = 'cb-styles';
     link.rel = 'stylesheet';
-    link.href = '/assets/css/chatbot.css';
+    link.href = '/assets/css/chatbot.css?v=20261024';
     document.head.appendChild(link);
   }
 
   function Widget() {
-    this.hasExistingChat = !!sessionStorage.getItem(SESSION_KEY);
+    this.hasExistingChat = !!Ethioware.session.getItem(SESSION_KEY);
     this.sessionId = getOrCreateSessionId();
     this.busy = false;
     this.capped = false;
@@ -140,7 +140,7 @@
   // Marks the chat as started: persists the session id (so later page loads
   // this visit recognize "a chat exists") and clears the unread dot.
   Widget.prototype.commitSession = function () {
-    sessionStorage.setItem(SESSION_KEY, this.sessionId);
+    Ethioware.session.setItem(SESSION_KEY, this.sessionId);
     this.launcher.classList.remove('cb-has-unread');
   };
 
@@ -225,7 +225,7 @@
   Widget.prototype.computeTheme = function () {
     if (document.body.classList.contains('dark-theme')) return 'dark';
     var stored = null;
-    try { stored = localStorage.getItem('selected-theme'); } catch (e) {}
+    try { stored = Ethioware.local.getItem('selected-theme'); } catch (e) {}
     if (stored === 'dark' || stored === 'light') return stored;
     if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
     return 'light';
@@ -247,13 +247,13 @@
   // ---------------- Greeting ----------------
   Widget.prototype.scheduleGreeting = function () {
     var self = this;
-    if (sessionStorage.getItem(GREETED_KEY) || this.hasExistingChat) return;
+    if (Ethioware.session.getItem(GREETED_KEY) || this.hasExistingChat) return;
     if (window.innerWidth < 380) return;
     this._greetTimer = window.setTimeout(function () { self.showGreeting(); }, GREETING_DELAY_MS);
   };
   Widget.prototype.showGreeting = function () {
     if (this.panelOpen) return;
-    sessionStorage.setItem(GREETED_KEY, '1');
+    Ethioware.session.setItem(GREETED_KEY, '1');
     this.greeting.classList.add('cb-visible');
     ga('chatbot_open', { method: 'greeting' });
     var self = this;
@@ -381,8 +381,7 @@
       body: JSON.stringify(payload),
       signal: controller ? controller.signal : undefined,
     }).then(function (res) {
-      clear();
-      return res.json();
+      return res.json().finally(clear);
     }, function (err) {
       clear();
       throw err;

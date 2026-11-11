@@ -1,236 +1,36 @@
 <?php
-/**
- * Ethioware pre-training application handler.
- *
- * Mirrors research-scholars/save_signup.php and reuses the SAME MySQL database
- * (via that folder's config.php + rsp_get_connection()), but stores rows in a
- * SEPARATE table, `applications` (see db/applications.sql). Validates the
- * apply.html POST and stores it.
- * Returns JSON: {"success": bool, "message": string}.
- *
- * Setup on cPanel:
- *  1. The Research Scholars backend must already be configured — its
- *     research-scholars/config.php holds the shared DB credentials.
- *  2. Import db/applications.sql into that same database (phpMyAdmin → Import).
- *  3. Upload apply.html + apply-submit.php. Done.
- */
-
-header('Content-Type: application/json; charset=utf-8');
-
-const APPLY_COHORT = 'Aug';
-
-// Only allow POST requests
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo json_encode(['success' => false, 'message' => 'Invalid request method.']);
-    exit;
+require_once __DIR__ . '/api/lib/submissions.php';
+ew_request();
+if (ew_text($_POST, 'website', 200) !== '') ew_json(['success' => true, 'message' => 'Thanks! Your application has been received.']);
+$allowed = [
+ 'program' => ['Software Engineering Basics','Engineering Basics','Law Basics','Medicine Basics'],
+ 'grade' => ['11','12','Graduated','University Freshman'],
+ 'where_heard' => ['LinkedIn','Telegram','Friends (past learners)','Other'], 'linkedin_follow' => ['Yes','No'],
+];
+$data = []; $errors = [];
+foreach (['full_name'=>150,'email'=>190,'highschool'=>200,'citizenship'=>100,'program'=>80,'grade'=>40,'gpa'=>40,'telegram'=>100,'where_heard'=>80,'linkedin_follow'=>3] as $key => $length) {
+ $data[$key] = ew_text($_POST, $key, $length);
+ if ($data[$key] === '') $errors[$key] = 'Please complete ' . str_replace('_', ' ', $key) . '.';
+ if (isset($allowed[$key]) && !in_array($data[$key], $allowed[$key], true)) $errors[$key] = 'Please choose a valid ' . str_replace('_', ' ', $key) . '.';
 }
-
-// Shared DB config + connection helper (same database as Research Scholars).
-$sharedConfig = __DIR__ . '/research-scholars/config.php';
-if (!is_file($sharedConfig)) {
-    error_log('apply-submit: research-scholars/config.php missing');
-    http_response_code(500);
-    echo json_encode(['success' => false, 'message' => 'Server is not configured yet. Please email info@ethioware.org.']);
-    exit;
+if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) $errors['email'] = 'Please enter a valid email.';
+ew_validate($errors);
+$data['cohort'] = ew_setting('APPLY_COHORT');
+if ($data['cohort'] === '' || strlen($data['cohort']) > 40) ew_fail(503, 'cohort_unavailable', 'Applications are temporarily unavailable. Please email info@ethioware.org.');
+$data['ip_address'] = substr($_SERVER['REMOTE_ADDR'] ?? '', 0, 45);
+$db = ew_db(); ew_rate_limit($db, 'apply', 20);
+$request = ew_submission_begin($db, 'apply', $_POST);
+$id = ew_insert($db, 'applications', $data);
+// All CMS work occurs after commit in the CLI worker, never in this HTTP request.
+$crm = $data; unset($crm['ip_address']);
+ew_enqueue($db, 'application', (string) $id, 1, $crm + ['id' => $id]);
+// Referral linkage is optional and must not compromise the committed application.
+$ref = ew_text($_POST, 'chat_ref', 36);
+if (preg_match('/^[a-f0-9-]{36}$/i', $ref)) {
+ try {
+  ew_stmt($db, 'UPDATE applications SET chat_ref = ? WHERE id = ?', [$ref, $id]);
+  ew_stmt($db, "UPDATE chatbot_leads SET status = 'apply_completed' WHERE referral_token = ?", [$ref]);
+  ew_stmt($db, "INSERT INTO chatbot_events (referral_token, event, ip_address) VALUES (?, 'apply_completed', ?)", [$ref, $data['ip_address']]);
+ } catch (mysqli_sql_exception $e) { error_log('ethioware optional referral linkage unavailable'); }
 }
-require_once $sharedConfig;
-
-// Honeypot: bots that fill the hidden "website" field get a silent success.
-if (!empty($_POST['website'])) {
-    echo json_encode(['success' => true, 'message' => 'Thanks! Your application has been received.']);
-    exit;
-}
-
-/** trim + collapse empty to null */
-function clean(?string $v): ?string {
-    if ($v === null) return null;
-    $v = trim($v);
-    return $v === '' ? null : $v;
-}
-/** return $v only if it is in the allowed set, else null */
-function pick(?string $v, array $allowed): ?string {
-    return ($v !== null && in_array($v, $allowed, true)) ? $v : null;
-}
-
-// Allowed values — MUST mirror apply.html and the ENUMs in db/applications.sql.
-$PROGRAMS = ['Software Engineering Basics', 'Engineering Basics', 'Law Basics', 'Medicine Basics'];
-$GRADES   = ['11', '12', 'Graduated', 'University Freshman'];
-$HEARD    = ['LinkedIn', 'Telegram', 'Friends (past learners)', 'Other'];
-$YESNO    = ['Yes', 'No'];
-
-// ---- Collect & sanitize ----
-$full_name   = clean($_POST['full_name'] ?? null);
-$email       = clean($_POST['email'] ?? null);
-$highschool  = clean($_POST['highschool'] ?? null);
-$citizenship = clean($_POST['citizenship'] ?? null);
-$program     = pick(clean($_POST['program'] ?? null), $PROGRAMS);
-$grade       = pick(clean($_POST['grade'] ?? null), $GRADES);
-$gpa         = clean($_POST['gpa'] ?? null);
-$telegram    = clean($_POST['telegram'] ?? null);
-$where_heard = pick(clean($_POST['where_heard'] ?? null), $HEARD);
-$linkedin    = pick(clean($_POST['linkedin_follow'] ?? null), $YESNO);
-
-// Chatbot referral link-back. NOT part of the program/grade/where_heard/
-// linkedin_follow whitelist-sync set (CHATBOT_SPEC.md §7.2.4): it's nullable,
-// format-validated free input, not an enumerated field. A missing or
-// malformed chat_ref is silently discarded and must never fail the application.
-$chat_ref_raw = clean($_POST['chat_ref'] ?? null);
-$chat_ref = ($chat_ref_raw && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $chat_ref_raw))
-    ? $chat_ref_raw : null;
-
-// ---- Required-field validation ----
-$errors = [];
-if (!$full_name) $errors[] = 'Full name is required.';
-if (!$email || !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'A valid email address is required.';
-if (!$highschool) $errors[] = 'High school name is required.';
-if (!$citizenship) $errors[] = 'Citizenship is required.';
-if (!$program) $errors[] = 'Please choose a pre-training program.';
-if (!$grade) $errors[] = 'Please select your grade.';
-if (!$gpa) $errors[] = 'Grade/GPA is required.';
-if (!$telegram) $errors[] = 'Telegram username is required.';
-if (!$where_heard) $errors[] = 'Please tell us where you heard about the program.';
-if (!$linkedin) $errors[] = 'Please answer the LinkedIn follow question.';
-
-if (!empty($errors)) {
-    http_response_code(422);
-    echo json_encode(['success' => false, 'message' => implode(' ', $errors)]);
-    exit;
-}
-
-// Length guards (defense in depth alongside the apply.html limits)
-$full_name   = mb_substr($full_name, 0, 150);
-$email       = mb_substr($email, 0, 190);
-$highschool  = mb_substr($highschool, 0, 200);
-$citizenship = mb_substr($citizenship, 0, 100);
-$gpa         = mb_substr($gpa, 0, 40);
-$telegram    = mb_substr($telegram, 0, 100);
-
-$cohort     = APPLY_COHORT;
-$ip_address = clean($_SERVER['REMOTE_ADDR'] ?? null);
-
-// ---- Insert into the separate `applications` table ----
-$conn = rsp_get_connection();
-$stmt = $conn->prepare(
-    'INSERT INTO applications (
-        full_name, email, highschool, citizenship, program, grade, gpa,
-        telegram, where_heard, linkedin_follow, cohort, ip_address
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-);
-if (!$stmt) {
-    error_log('apply-submit prepare failed: ' . $conn->error);
-    http_response_code(500);
-    echo json_encode(['success' => false, 'message' => 'Server error preparing your application. Please try again.']);
-    $conn->close();
-    exit;
-}
-// 12 string placeholders
-$stmt->bind_param(
-    'ssssssssssss',
-    $full_name, $email, $highschool, $citizenship, $program, $grade, $gpa,
-    $telegram, $where_heard, $linkedin, $cohort, $ip_address
-);
-$success = $stmt->execute();
-
-if (!$success) {
-    error_log('apply-submit execute failed: ' . $stmt->error);
-    http_response_code(500);
-    echo json_encode(['success' => false, 'message' => 'Something went wrong saving your application. Please try again.']);
-    $stmt->close();
-    $conn->close();
-    exit;
-}
-$insertId = $stmt->insert_id;
-$stmt->close();
-
-// ---------------------------------------------------------------------------
-// Instatic CMS dual-write (P3-2).
-//
-// Fire-and-forget: mirror the new application row into the Instatic CMS
-// "applications" data table so that admins can view it in the CMS dashboard.
-// On sync failure we log and move on — the MySQL INSERT already succeeded,
-// and the user must never see a sync error.
-//
-// Requires server-only env vars (set in hosting; NOT committed):
-//   INSTATIC_SYNC_URL    — e.g. http://127.0.0.1:3001/api/data/applications
-//   INSTATIC_SYNC_SECRET — shared HMAC secret for authenticating sync POSTs
-// ---------------------------------------------------------------------------
-$syncUrl    = getenv('INSTATIC_SYNC_URL');
-$syncSecret = getenv('INSTATIC_SYNC_SECRET');
-
-if ($syncUrl && $syncSecret) {
-    $syncPayload = json_encode([
-        'id'              => $insertId,
-        'full_name'       => $full_name,
-        'email'           => $email,
-        'highschool'      => $highschool,
-        'citizenship'     => $citizenship,
-        'program'         => $program,
-        'grade'           => $grade,
-        'gpa'             => $gpa,
-        'telegram'        => $telegram,
-        'where_heard'     => $where_heard,
-        'linkedin_follow' => $linkedin,
-        'cohort'          => $cohort,
-        'ip_address'      => $ip_address,
-        'created_at'      => date('c'),
-    ]);
-
-    $syncSig = hash_hmac('sha256', $syncPayload, $syncSecret);
-
-    $ch = curl_init($syncUrl);
-    curl_setopt_array($ch, [
-        CURLOPT_POST           => true,
-        CURLOPT_POSTFIELDS     => $syncPayload,
-        CURLOPT_HTTPHEADER     => [
-            'Content-Type: application/json',
-            'X-Instatic-Signature: ' . $syncSig,
-        ],
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT        => 5,           // hard cap — never block the user
-        CURLOPT_CONNECTTIMEOUT => 2,
-    ]);
-    $syncResp = curl_exec($ch);
-    $syncCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $syncErr  = curl_error($ch);
-    curl_close($ch);
-
-    if ($syncResp === false || $syncCode < 200 || $syncCode >= 300) {
-        error_log(sprintf(
-            'apply-submit: Instatic sync failed (HTTP %d): %s — payload id=%d',
-            $syncCode, $syncErr ?: $syncResp, $insertId
-        ));
-    }
-}
-
-// Best-effort: link this application back to the chatbot referral and flip
-// the lead's status. Deliberately a separate step from the INSERT above (not
-// an extra column in it) so that a not-yet-imported db/chatbot.sql — the
-// chat_ref column, or the chatbot_leads/chatbot_events tables — can never
-// fail the application that's already been saved. mysqli_report is
-// MYSQLI_REPORT_OFF (set by rsp_get_connection()), so prepare() just returns
-// false on an unknown column/table instead of throwing.
-if ($chat_ref) {
-    $linkStmt = $conn->prepare('UPDATE applications SET chat_ref = ? WHERE id = ?');
-    if ($linkStmt) {
-        $linkStmt->bind_param('si', $chat_ref, $insertId);
-        $linkStmt->execute();
-        $linkStmt->close();
-    }
-    $leadStmt = $conn->prepare("UPDATE chatbot_leads SET status = 'apply_completed' WHERE referral_token = ?");
-    if ($leadStmt) {
-        $leadStmt->bind_param('s', $chat_ref);
-        $leadStmt->execute();
-        $leadStmt->close();
-    }
-    $eventStmt = $conn->prepare("INSERT INTO chatbot_events (referral_token, event, ip_address) VALUES (?, 'apply_completed', ?)");
-    if ($eventStmt) {
-        $eventStmt->bind_param('ss', $chat_ref, $ip_address);
-        $eventStmt->execute();
-        $eventStmt->close();
-    }
-}
-
-$conn->close();
-
-echo json_encode(['success' => true, 'message' => "Application received! We’ll review it and reach out via Telegram or email."]);
+ew_submission_complete($db, $request, ['success'=>true, 'message'=>'Application received! We’ll review it and reach out via Telegram or email.']);

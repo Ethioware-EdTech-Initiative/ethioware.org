@@ -214,7 +214,7 @@ set_env(['CLERK_JWT_ISSUER' => '']);
 /* -- Identity ------------------------------------------------------------ */
 
 echo "identity\n";
-$identity = chatbot_clerk_identity(['sub' => 'user_123', 'email' => '  Ada@Ethioware.ORG ', 'name' => 'Ada L']);
+$identity = chatbot_clerk_identity(['sub' => 'user_123', 'email' => '  Ada@Ethioware.ORG ', 'name' => 'Ada L', 'email_verified' => true]);
 check('subject carried through', $identity['id'] === 'user_123');
 check('e-mail claim normalised to lower case', $identity['email'] === 'ada@ethioware.org');
 check('name claim kept', $identity['name'] === 'Ada L');
@@ -232,24 +232,24 @@ $reason = null;
 
 set_env(['CLERK_ALLOWED_EMAILS' => '', 'CLERK_ALLOWED_DOMAINS' => '']);
 check('fails closed when no allowlist is configured',
-    chatbot_clerk_access_allowed(['email' => 'ada@ethioware.org'], $reason) === false
+    chatbot_clerk_access_allowed(['email_verified' => true, 'email' => 'ada@ethioware.org'], $reason) === false
     && $reason === 'no allowlist configured');
 
 set_env(['CLERK_ALLOWED_DOMAINS' => 'ethioware.org']);
-check('allowed domain admits', chatbot_clerk_access_allowed(['email' => 'ada@ethioware.org'], $reason) === true);
-check('other domain rejected', chatbot_clerk_access_allowed(['email' => 'ada@gmail.com'], $reason) === false);
-check('lookalike domain rejected', chatbot_clerk_access_allowed(['email' => 'eve@notethioware.org'], $reason) === false);
-check('subdomain not treated as the domain', chatbot_clerk_access_allowed(['email' => 'eve@mail.ethioware.org'], $reason) === false);
+check('allowed domain admits', chatbot_clerk_access_allowed(['email_verified' => true, 'email' => 'ada@ethioware.org'], $reason) === true);
+check('other domain rejected', chatbot_clerk_access_allowed(['email_verified' => true, 'email' => 'ada@gmail.com'], $reason) === false);
+check('lookalike domain rejected', chatbot_clerk_access_allowed(['email_verified' => true, 'email' => 'eve@notethioware.org'], $reason) === false);
+check('subdomain not treated as the domain', chatbot_clerk_access_allowed(['email_verified' => true, 'email' => 'eve@mail.ethioware.org'], $reason) === false);
 check('account with no e-mail rejected',
-    chatbot_clerk_access_allowed(['email' => ''], $reason) === false && $reason === 'no e-mail on account');
+    chatbot_clerk_access_allowed(['email_verified' => true, 'email' => ''], $reason) === false && $reason === 'no e-mail on account');
 
 set_env(['CLERK_ALLOWED_DOMAINS' => '', 'CLERK_ALLOWED_EMAILS' => 'Sam@Ethioware.org, ada@partner.example']);
 check('listed e-mail admitted regardless of case',
-    chatbot_clerk_access_allowed(['email' => 'sam@ethioware.org'], $reason) === true);
+    chatbot_clerk_access_allowed(['email_verified' => true, 'email' => 'sam@ethioware.org'], $reason) === true);
 check('second listed e-mail admitted',
-    chatbot_clerk_access_allowed(['email' => 'ada@partner.example'], $reason) === true);
+    chatbot_clerk_access_allowed(['email_verified' => true, 'email' => 'ada@partner.example'], $reason) === true);
 check('unlisted e-mail on an allowed-looking domain rejected',
-    chatbot_clerk_access_allowed(['email' => 'eve@ethioware.org'], $reason) === false
+    chatbot_clerk_access_allowed(['email_verified' => true, 'email' => 'eve@ethioware.org'], $reason) === false
     && $reason === 'not on allowlist');
 
 @unlink(chatbot_clerk_jwks_cache_path());

@@ -91,6 +91,7 @@ if ($identity['name'] !== '') {
 }
 
 chatbot_admin_establish_session('clerk', $label, $identity['id']);
+$_SESSION['admin_clerk_sid'] = (string) ($claims['sid'] ?? '');
 chatbot_log_event($conn, 'admin_login_ok', [
     'ip_address' => $ip,
     'detail' => 'clerk: ' . $identity['email'],

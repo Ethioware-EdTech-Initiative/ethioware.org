@@ -17,6 +17,8 @@ require_once __DIR__ . '/../api/lib.php';
 require_once __DIR__ . '/clerk.php';
 
 const CHATBOT_ADMIN_IDLE_TIMEOUT = 8 * 3600; // 8 hours
+const CHATBOT_ADMIN_ABSOLUTE_TIMEOUT = 8 * 3600;
+const CHATBOT_ADMIN_REVALIDATE_SECONDS = 300;
 const CHATBOT_ADMIN_MAX_ATTEMPTS = 5;
 const CHATBOT_ADMIN_ATTEMPT_WINDOW_MIN = 15;
 
@@ -38,7 +40,18 @@ function chatbot_admin_require_login(): void {
     chatbot_admin_session_start();
     $loggedIn = !empty($_SESSION['admin_logged_in']);
     $lastActive = (int) ($_SESSION['admin_last_active'] ?? 0);
-    if (!$loggedIn || (time() - $lastActive) > CHATBOT_ADMIN_IDLE_TIMEOUT) {
+    $created = (int) ($_SESSION['admin_created_at'] ?? 0);
+    $revoked = false;
+    if ($loggedIn && ($_SESSION['admin_auth_method'] ?? '') === 'clerk' && time() - (int) ($_SESSION['admin_revalidated_at'] ?? 0) >= CHATBOT_ADMIN_REVALIDATE_SECONDS) {
+        $secret = chatbot_clerk_setting('CLERK_SECRET_KEY');
+        $sid = (string) ($_SESSION['admin_clerk_sid'] ?? '');
+        $remote = $secret && $sid ? chatbot_clerk_http_get('https://api.clerk.com/v1/sessions/' . rawurlencode($sid), ['Authorization: Bearer ' . $secret]) : null;
+        $session = $remote ? json_decode($remote['body'], true) : null;
+        $identity = chatbot_clerk_identity(['sub' => $_SESSION['admin_subject'] ?? '']);
+        $revoked = !$remote || $remote['status'] !== 200 || ($session['status'] ?? '') !== 'active' || !chatbot_clerk_access_allowed($identity);
+        if (!$revoked) $_SESSION['admin_revalidated_at'] = time();
+    }
+    if (!$loggedIn || $revoked || !$created || time() - $created > CHATBOT_ADMIN_ABSOLUTE_TIMEOUT || (time() - $lastActive) > CHATBOT_ADMIN_IDLE_TIMEOUT) {
         session_unset();
         session_destroy();
         header('Location: login.php');
@@ -57,6 +70,8 @@ function chatbot_admin_establish_session(string $method, string $user = '', stri
     session_regenerate_id(true); // new id before trusting the session
     $_SESSION['admin_logged_in'] = true;
     $_SESSION['admin_last_active'] = time();
+    $_SESSION['admin_created_at'] = time();
+    $_SESSION['admin_revalidated_at'] = time();
     $_SESSION['admin_auth_method'] = $method;
     $_SESSION['admin_user'] = $user;
     $_SESSION['admin_subject'] = $subject;
@@ -67,6 +82,7 @@ function chatbot_admin_end_session(): void {
     chatbot_admin_session_start();
     session_unset();
     session_destroy();
+    setcookie('chatbot_admin_session', '', ['expires' => time() - 3600, 'path' => '/chatbot/admin/', 'secure' => chatbot_request_is_https(), 'httponly' => true, 'samesite' => 'Lax']);
 }
 
 /** Display label for the signed-in user, or null under the shared password. */

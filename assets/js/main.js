@@ -21,7 +21,7 @@ if (applicationFrame) {
 /* Validate if constant exists */
 if(navToggle){
     navToggle.addEventListener('click', () =>{
-        navMenu.classList.add('show-menu')
+        navMenu?.classList.add('show-menu')
     })
 }
 
@@ -29,7 +29,7 @@ if(navToggle){
 /* Validate if constant exists */
 if(navClose){
     navClose.addEventListener('click', () =>{
-        navMenu.classList.remove('show-menu')
+        navMenu?.classList.remove('show-menu')
     })
 }
 
@@ -39,7 +39,7 @@ const navLink = document.querySelectorAll('.nav__link')
 function linkAction(){
     const navMenu = document.getElementById('nav-menu')
     // When we click on each nav__link, we remove the show-menu class
-    navMenu.classList.remove('show-menu')
+    navMenu?.classList.remove('show-menu')
 }
 navLink.forEach(n => n.addEventListener('click', linkAction))
 
@@ -73,9 +73,7 @@ function scrollToSection(sectionId, updateHistory = true) {
     
     if (updateHistory) {
         // Update URL without triggering navigation
-        const path = Object.keys(routeToSectionMap).find(
-            key => routeToSectionMap[key] === sectionId
-        ) || `#${sectionId}`
+        const path = `/#${sectionId}`
         
         if (path.startsWith('#')) {
             window.history.pushState({ section: sectionId }, '', path)
@@ -114,7 +112,7 @@ document.querySelectorAll('a[href^="/"], a[href^="#"]').forEach(anchor => {
             // Close mobile menu if open
             const navMenu = document.getElementById('nav-menu')
             if (navMenu) {
-                navMenu.classList.remove('show-menu')
+                navMenu?.classList.remove('show-menu')
             }
         }
     })
@@ -193,7 +191,7 @@ document.addEventListener('DOMContentLoaded', function() {
 function scrollHeader(){
     const header = document.getElementById('header')
     // When the scroll is greater than 80 viewport height, add the scroll-header class to the header tag
-    if(this.scrollY >= 80) header.classList.add('scroll-header'); else header.classList.remove('scroll-header')
+    if(this.scrollY >= 80) header?.classList.add('scroll-header'); else header?.classList.remove('scroll-header')
 }
 window.addEventListener('scroll', scrollHeader)
 
@@ -239,9 +237,9 @@ function scrollActive(){
               sectionId = current.getAttribute('id')
 
         if(scrollY > sectionTop && scrollY <= sectionTop + sectionHeight){
-            document.querySelector('.nav__menu a[href*=' + sectionId + ']').classList.add('active-link')
+            document.querySelector('.nav__menu a[href*=' + sectionId + ']')?.classList.add('active-link')
         }else{
-            document.querySelector('.nav__menu a[href*=' + sectionId + ']').classList.remove('active-link')
+            document.querySelector('.nav__menu a[href*=' + sectionId + ']')?.classList.remove('active-link')
         }
     })
 }
@@ -251,7 +249,7 @@ window.addEventListener('scroll', scrollActive)
 function scrollUp(){
     const scrollUp = document.getElementById('scroll-up');
     // When the scroll is higher than 400 viewport height, add the show-scroll class to the a tag with the scroll-top class
-    if(this.scrollY >= 400) scrollUp.classList.add('show-scroll'); else scrollUp.classList.remove('show-scroll')
+    if(this.scrollY >= 400) scrollUp?.classList.add('show-scroll'); else scrollUp?.classList.remove('show-scroll')
 }
 window.addEventListener('scroll', scrollUp)
 
@@ -261,12 +259,12 @@ const darkTheme = 'dark-theme'
 const iconTheme = 'ri-sun-line'
 
 // Previously selected topic (if user selected)
-const selectedTheme = localStorage.getItem('selected-theme')
-const selectedIcon = localStorage.getItem('selected-icon')
+const selectedTheme = Ethioware.local.getItem('selected-theme')
+const selectedIcon = Ethioware.local.getItem('selected-icon')
 
 // We obtain the current theme that the interface has by validating the dark-theme class
 const getCurrentTheme = () => document.body.classList.contains(darkTheme) ? 'dark' : 'light'
-const getCurrentIcon = () => themeButton.classList.contains(iconTheme) ? 'ri-moon-line' : 'ri-sun-line'
+const getCurrentIcon = () => themeButton?.classList.contains(iconTheme) ? 'ri-moon-line' : 'ri-sun-line'
 
 // We validate if the user previously chose a topic
 if (selectedTheme) {
@@ -276,18 +274,18 @@ if (selectedTheme) {
 }
 
 // Activate / deactivate the theme manually with the button
-themeButton.addEventListener('click', () => {
+themeButton?.addEventListener('click', () => {
     // Add or remove the dark / icon theme
     document.body.classList.toggle(darkTheme)
-    themeButton.classList.toggle(iconTheme)
+    themeButton?.classList.toggle(iconTheme)
     // We save the theme and the current icon that the user chose
-    localStorage.setItem('selected-theme', getCurrentTheme())
-    localStorage.setItem('selected-icon', getCurrentIcon())
+    Ethioware.local.setItem('selected-theme', getCurrentTheme())
+    Ethioware.local.setItem('selected-icon', getCurrentIcon())
 })
 
 // themeButton is an <i> with role="button" (it doubles as its own icon, so
 // it isn't a real <button>), so Enter/Space needs wiring up by hand.
-themeButton.addEventListener('keydown', (event) => {
+themeButton?.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault()
         themeButton.click()
@@ -295,13 +293,13 @@ themeButton.addEventListener('keydown', (event) => {
 })
 
 /*=============== SCROLL REVEAL ANIMATION ===============*/
-const sr = ScrollReveal({
+const sr = typeof ScrollReveal === 'function' ? ScrollReveal({
     origin: 'top',
     distance: '60px',
     duration: 2500,
     delay: 400,
     // reset: true
-})
+}) : {reveal() {}}
 
 sr.reveal(`.home__data`)
 sr.reveal(`.home__img`, {delay: 500})

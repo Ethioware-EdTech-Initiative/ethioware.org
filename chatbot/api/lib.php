@@ -4,6 +4,7 @@
  * require_once's db.php itself, so callers only need to require this file.
  */
 
+require_once __DIR__ . '/../../api/lib/http.php';
 require_once __DIR__ . '/db.php';
 
 /**
@@ -34,7 +35,7 @@ function chatbot_client_ip(): ?string {
     return $ip ? substr($ip, 0, 45) : null;
 }
 
-function chatbot_is_valid_uuid(?string $s): bool {
+function chatbot_is_valid_uuid($s): bool {
     return is_string($s) && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $s) === 1;
 }
 
@@ -47,8 +48,8 @@ function chatbot_uuid4(): string {
 }
 
 /** trim + collapse empty to null, same convention as apply-submit.php */
-function chatbot_clean(?string $v): ?string {
-    if ($v === null) return null;
+function chatbot_clean($v): ?string {
+    if (!is_string($v)) return null;
     $v = trim($v);
     return $v === '' ? null : $v;
 }
@@ -57,7 +58,7 @@ function chatbot_clean(?string $v): ?string {
 function chatbot_get_lead(mysqli $conn, string $sessionId): ?array {
     $stmt = chatbot_prepare($conn, 'SELECT * FROM chatbot_leads WHERE session_id = ? LIMIT 1');
     $stmt->bind_param('s', $sessionId);
-    $stmt->execute();
+    if (!$stmt->execute()) throw new RuntimeException('Database write unavailable');
     $res = $stmt->get_result();
     $row = $res->fetch_assoc() ?: null;
     $stmt->close();
@@ -79,7 +80,7 @@ function chatbot_ensure_lead(mysqli $conn, string $sessionId, ?string $pageFirst
          ON DUPLICATE KEY UPDATE session_id = session_id'
     );
     $stmt->bind_param('ss', $sessionId, $pageFirstSeen);
-    $stmt->execute();
+    if (!$stmt->execute()) throw new RuntimeException('Database write unavailable');
     $stmt->close();
     return chatbot_get_lead($conn, $sessionId) ?? [
         'session_id' => $sessionId, 'gate_state' => 'none', 'status' => 'chat_only',
@@ -110,7 +111,7 @@ function chatbot_update_lead(mysqli $conn, string $sessionId, array $fields): vo
     $sql = 'UPDATE chatbot_leads SET ' . implode(', ', $sets) . ' WHERE session_id = ?';
     $stmt = chatbot_prepare($conn, $sql);
     $stmt->bind_param($types, ...$values);
-    $stmt->execute();
+    if (!$stmt->execute()) throw new RuntimeException('Database write unavailable');
     $stmt->close();
 }
 
@@ -126,7 +127,7 @@ function chatbot_log_event(mysqli $conn, string $event, array $opts = []): void 
          VALUES (?, ?, ?, ?, ?, ?)'
     );
     $stmt->bind_param('ssssss', $sessionId, $referralToken, $ipAddress, $event, $detail, $page);
-    $stmt->execute();
+    if (!$stmt->execute()) throw new RuntimeException('Database write unavailable');
     $stmt->close();
 }
 
@@ -134,7 +135,7 @@ function chatbot_log_event(mysqli $conn, string $event, array $opts = []): void 
 function chatbot_get_conversation(mysqli $conn, string $sessionId, ?string $ipAddress): array {
     $stmt = chatbot_prepare($conn, 'SELECT messages, message_count FROM chatbot_conversations WHERE session_id = ? LIMIT 1');
     $stmt->bind_param('s', $sessionId);
-    $stmt->execute();
+    if (!$stmt->execute()) throw new RuntimeException('Database write unavailable');
     $row = $stmt->get_result()->fetch_assoc();
     $stmt->close();
 
@@ -149,7 +150,7 @@ function chatbot_get_conversation(mysqli $conn, string $sessionId, ?string $ipAd
          VALUES (?, ?, 0, ?) ON DUPLICATE KEY UPDATE session_id = session_id'
     );
     $stmt->bind_param('sss', $sessionId, $empty, $ipAddress);
-    $stmt->execute();
+    if (!$stmt->execute()) throw new RuntimeException('Database write unavailable');
     $stmt->close();
     return ['messages' => [], 'message_count' => 0];
 }
@@ -170,7 +171,7 @@ function chatbot_append_message(mysqli $conn, string $sessionId, array &$current
          WHERE session_id = ?'
     );
     $stmt->bind_param('sis', $json, $count, $sessionId);
-    $stmt->execute();
+    if (!$stmt->execute()) throw new RuntimeException('Database write unavailable');
     $stmt->close();
     return $count;
 }
@@ -182,7 +183,7 @@ function chatbot_ip_message_count_today(mysqli $conn, string $ipAddress): int {
          WHERE event = 'message' AND ip_address = ? AND created_at >= (NOW() - INTERVAL 1 DAY)"
     );
     $stmt->bind_param('s', $ipAddress);
-    $stmt->execute();
+    if (!$stmt->execute()) throw new RuntimeException('Database write unavailable');
     $c = (int) ($stmt->get_result()->fetch_assoc()['c'] ?? 0);
     $stmt->close();
     return $c;

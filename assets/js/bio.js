@@ -6,16 +6,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const descToggle = document.querySelectorAll(".tag-close");
     const jobs = document.querySelectorAll(".job");
 
-    menuToggle.addEventListener("click", e => {
-        menu.classList.add("show-menu");
+    menuToggle?.addEventListener("click", e => {
+        menu?.classList.add("show-menu");
     });
-    menuClose.addEventListener("click", e => {
-        menu.classList.remove("show-menu");
+    menuClose?.addEventListener("click", e => {
+        menu?.classList.remove("show-menu");
     });
     jobs.forEach((job, ind) => {
         job.addEventListener("click", e => {
-            desc[ind].classList.toggle("hidden");
-            descToggle[ind].classList.toggle("turn");
+            desc[ind]?.classList.toggle("hidden");
+            descToggle[ind]?.classList.toggle("turn");
         });
     });
 });
