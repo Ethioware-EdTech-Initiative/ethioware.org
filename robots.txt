@@ -22,3 +22,5 @@ Sitemap: https://ethioware.org/sitemap.xml
 # Crawl-delay (optional, adjust as needed)
 # Crawl-delay: 1
 
+
+Sitemap: https://ethioware.org/ethioware-journal/sitemap.xml

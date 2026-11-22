@@ -1,0 +1,69 @@
+-- Additive migration. Apply after db/reliability-auth.sql. No production identities or seed papers.
+CREATE TABLE IF NOT EXISTS journal_accounts (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ issuer VARCHAR(190) NOT NULL, subject VARCHAR(100) NOT NULL,
+ email VARCHAR(190) NOT NULL DEFAULT '',
+ full_name VARCHAR(150) NOT NULL DEFAULT '', school VARCHAR(200) NOT NULL DEFAULT '',
+ policy_revision VARCHAR(40) NULL, consent_at DATETIME NULL, deleted_at DATETIME NULL,
+ UNIQUE KEY identity_key (issuer,subject)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS journal_grants (
+ issuer VARCHAR(190) NOT NULL, subject VARCHAR(100) NOT NULL,
+ permission VARCHAR(30) NOT NULL, PRIMARY KEY (issuer,subject,permission)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS journal_files (
+ id CHAR(32) PRIMARY KEY, account_id BIGINT UNSIGNED NOT NULL,
+ kind VARCHAR(20) NOT NULL, filename VARCHAR(150) NOT NULL, mime VARCHAR(100) NOT NULL,
+ bytes BIGINT UNSIGNED NOT NULL, sha256 CHAR(64) NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ expires_at DATETIME NULL, removed_at DATETIME NULL,
+ KEY cleanup (expires_at,removed_at), KEY owner (account_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS journal_verifications (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, account_id BIGINT UNSIGNED NOT NULL,
+ file_id CHAR(32) NOT NULL, state VARCHAR(24) NOT NULL DEFAULT 'pending',
+ full_name VARCHAR(150) NOT NULL, school VARCHAR(200) NOT NULL,
+ reason TEXT NULL, decided_at DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ KEY queue (state,created_at), KEY owner (account_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS journal_manuscripts (
+ id CHAR(24) PRIMARY KEY, account_id BIGINT UNSIGNED NOT NULL,
+ draft LONGTEXT NOT NULL, revision INT UNSIGNED NOT NULL DEFAULT 1,
+ state VARCHAR(24) NOT NULL DEFAULT 'draft', subject VARCHAR(60) NOT NULL DEFAULT '',
+ external_state VARCHAR(20) NOT NULL DEFAULT 'none', publisher_name VARCHAR(200) NOT NULL DEFAULT '',
+ publisher_url VARCHAR(2000) NOT NULL DEFAULT '', publisher_citation TEXT NULL,
+ notice TEXT NULL, public_version INT UNSIGNED NULL, posted_at DATETIME NULL,
+ updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ KEY archive (public_version,subject,external_state,posted_at), KEY owner (account_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS journal_versions (
+ manuscript_id CHAR(24) NOT NULL, number INT UNSIGNED NOT NULL,
+ snapshot LONGTEXT NOT NULL, corresponding_email VARCHAR(190) NULL, checksum CHAR(64) NOT NULL, state VARCHAR(24) NOT NULL DEFAULT 'submitted',
+ doi VARCHAR(190) NULL, concept_doi VARCHAR(190) NULL, record_id VARCHAR(60) NULL,
+ posted_at DATETIME NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY (manuscript_id,number)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS journal_confirmations (
+ id CHAR(32) PRIMARY KEY, manuscript_id CHAR(24) NOT NULL, checksum CHAR(64) NOT NULL,
+ email VARCHAR(190) NOT NULL, token_hash CHAR(64) NOT NULL, expires_at DATETIME NOT NULL,
+ confirmed_at DATETIME NULL, UNIQUE KEY confirmation (manuscript_id,checksum,email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS journal_decisions (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, manuscript_id CHAR(24) NOT NULL, version INT UNSIGNED NOT NULL,
+ decision VARCHAR(30) NOT NULL, reason TEXT NOT NULL, issuer VARCHAR(190) NOT NULL, subject VARCHAR(100) NOT NULL,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, KEY history (manuscript_id,version)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS journal_jobs (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, manuscript_id CHAR(24) NOT NULL, version INT UNSIGNED NOT NULL,
+ checksum CHAR(64) NOT NULL, environment VARCHAR(12) NOT NULL,
+ state VARCHAR(30) NOT NULL DEFAULT 'pending', draft_id VARCHAR(60) NULL,
+ last_error VARCHAR(100) NULL, updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ UNIQUE KEY one_job (manuscript_id,version), KEY queue (state)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS journal_audit (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, issuer VARCHAR(190) NOT NULL, subject VARCHAR(100) NOT NULL,
+ action VARCHAR(40) NOT NULL, resource VARCHAR(100) NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS journal_notifications (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, recipient VARCHAR(190) NOT NULL, message TEXT NOT NULL,
+ delivered_at DATETIME NULL, attempts INT NOT NULL DEFAULT 0, next_attempt_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

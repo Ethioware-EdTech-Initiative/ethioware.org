@@ -26,9 +26,7 @@
 /CHATBOT_SPEC.md
 /cognify/README.md
 /docs/
-/scripts/README.md
-/scripts/setup-instatic-prod.sh
-/scripts/cloudflared-config-prod.yml
+/scripts/
 
 # --- DB schema is import-once, not web content ---
 /db/
@@ -48,6 +46,7 @@
 
 # --- Secrets: server-managed, also gitignored, never overwrite/remove ---
 config.php
+config.example.php
 
 # --- Local source material, if ever present in the working tree ---
 *Early Registration*.pdf

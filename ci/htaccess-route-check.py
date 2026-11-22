@@ -29,6 +29,9 @@ def resolve(url_path):
     if p and os.path.isdir(os.path.join(ROOT, p)):
         return p + "/  (dir)"
 
+    if p == "ethioware-journal" or p.startswith("ethioware-journal/"):
+        return "pages/journal.php"
+
     # Certificate internal rewrite
     m = CERT_RE.match(p)
     if m:
@@ -70,6 +73,11 @@ def main():
         got = resolve(page)
         if got != page + ".html":
             failures.append(f"/{page}  ->  {got!r}  (expected {page}.html)")
+
+    for page in ("", "/archive", "/about", "/author-guidelines", "/policies", "/submit", "/dashboard", "/reviewer", "/articles/" + "a" * 24 + "/versions/2"):
+        checked += 1
+        if resolve("ethioware-journal" + page) != "pages/journal.php":
+            failures.append("Journal route failed: " + page)
 
     # LMS-issued certificates redirect to the verification page; legacy static ones are untouched above.
     for code in ("MB9912319", "EB9912311", "SEB9912311", "LB9912311"):
