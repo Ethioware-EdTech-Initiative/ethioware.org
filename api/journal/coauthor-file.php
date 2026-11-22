@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__.'/../lib/journal.php'; ew_request(['POST'],true); $input=ew_body(); $who=ew_public_auth(); $db=ew_db(); ew_rate_limit($db,'journal-coauthor-file',60);
+require_once __DIR__.'/../lib/journal.php'; ew_request(['POST'],true); $input=ew_body(); $who=j_author_auth(); $db=ew_db(); ew_rate_limit($db,'journal-coauthor-file',60);
 $id=ew_text($input,'id',32); $token=ew_text($input,'token',64);
 $c=j_one($db,'SELECT * FROM journal_confirmations WHERE id=? AND email=? AND expires_at>NOW()',[$id,$who['email']]);
 if (!$c||!hash_equals($c['token_hash'],hash('sha256',$token))) ew_fail(404,'invitation','Invitation unavailable.');

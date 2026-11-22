@@ -28,7 +28,7 @@ The four existing homepage manuscripts remain pending individual rights/status/i
 
 ## 2. Prepare isolated staging and server paths
 
-Use a separate staging document root, database, private storage, public/staff Clerk test credentials and Zenodo sandbox token. Use synthetic transcripts and manuscripts. Production and staging must never share journal tables or uploaded files.
+Use a separate staging document root, database, private storage, staff Clerk test credentials and Zenodo sandbox token. Use synthetic transcripts and manuscripts. Production and staging must never share journal tables or uploaded files.
 
 Reuse the server variables from [DEPLOY.md](DEPLOY.md), adjusted to the environment being provisioned:
 
@@ -43,7 +43,7 @@ EW_DB_NAME='ACCOUNT_DATABASE'
 EW_DB_CLIENT="$EW_PRIVATE/mysql-client.cnf"
 ```
 
-For staging, set `EW_DOCROOT` to its own domain root and `EW_PRIVATE`/database variables to staging-only values. Use the hosting PHP CLI selected in cPanel, not an assumed system default. The journal requires PHP 8.1+, mysqli/mysqlnd, mbstring, OpenSSL, cURL and fileinfo, plus MySQL 8+ or MariaDB 10.11+ and Apache-compatible `.htaccess` routing.
+For staging, set `EW_DOCROOT` to its own domain root and `EW_PRIVATE`/database variables to staging-only values. Use the hosting PHP CLI selected in cPanel, not an assumed system default. The journal requires PHP 8.1+, mysqli/mysqlnd, mbstring, OpenSSL, cURL and fileinfo, plus MySQL 8+ or MariaDB 10.6+ and Apache-compatible `.htaccess` routing.
 
 **Completion condition:** staging and production resources are separate and each runtime meets the main deployment prerequisites.
 
@@ -116,34 +116,15 @@ The application checks extension, detected MIME type, file size and PDF signatur
 
 **Completion condition:** web PHP and CLI can use the private directory, and permitted/oversized/unsupported uploads behave correctly on staging.
 
-## 5. Configure public accounts and deletion webhooks
+## 5. Configure author sign-in
 
-Merge the relevant settings into the existing server-only `api/config.php`; do not replace an existing configuration file. Define each constant once. Use real values only in the server-managed file:
+1. Apply `db/journal-auth.sql` to the same database after `db/reliability-auth.sql` and `db/journal.sql`. Then apply `db/journal-admin.sql` (administrator reviewer sessions). Verify `journal_signin_codes`, `journal_sessions`, `journal_admin_sessions` and `journal_admin_totp` exist.
+2. Verify PHP mail delivery from `info@ethioware.org` to a test mailbox, and install the maintenance cron from step 8. Configure the exact HTTPS site origin in `PUBLIC_ALLOWED_ORIGINS` if using a staging domain.
+3. Set `JOURNAL_LOCAL_AUTH_ENABLED=true` in the server's `api/config.php`. Check syntax with the hosting PHP binary.
+4. Open **Submit** over HTTPS. Request and enter the emailed code. Verify that a used or expired code fails, a second address cannot see the first account's drafts, and signing out ends the session.
+5. If migrating existing Clerk authors, inventory them before switching providers. Local author accounts use a separate identity namespace. Resolve any existing ownership mapping through a reviewed migration before switching an active journal.
 
-```php
-define('PUBLIC_CLERK_PUBLISHABLE_KEY', 'PUBLIC_INSTANCE_PUBLISHABLE_KEY');
-define('PUBLIC_CLERK_SECRET_KEY', 'PUBLIC_INSTANCE_BACKEND_SECRET');
-define('PUBLIC_CLERK_WEBHOOK_SECRET', 'PUBLIC_ENDPOINT_SIGNING_SECRET');
-define('PUBLIC_ALLOWED_ORIGINS', 'https://ethioware.org,https://www.ethioware.org');
-define('PUBLIC_AUTH_ENABLED', true);
-```
-
-On staging, use its exact HTTPS origin and test credentials. The public instance must support sign-up/sign-in, verified primary email and account recovery. Journal endpoints retrieve verified identity through Clerk’s backend API. `PUBLIC_PROFILE_ENABLED`, marketing prompts and CRM delivery are separate features; journal onboarding does not require enabling them.
-
-Register the environment’s `/api/clerk-webhook.php` endpoint for `user.created`, `user.updated` and `user.deleted`, using that endpoint’s signing secret. Test delivery through Clerk with a synthetic account and confirm successful responses and deduplication. Check account deletion removes/redacts private journal data and schedules file cleanup while leaving public scholarly records intact.
-
-**Keep `PUBLIC_AUTH_ENABLED=true` when pausing journal intake.** The webhook refuses requests while public auth is disabled. Journal feature gates can be off without bypassing installed journal cleanup, but public-auth disablement or webhook delivery failure requires an operator-managed deletion backlog and later replay.
-
-Validate syntax and confirm the public configuration endpoint returns no backend secrets:
-
-```sh
-"$EW_PHP" -l "$EW_DOCROOT/api/config.php"
-curl --silent --show-error https://ethioware.org/api/public-config.php
-```
-
-The publishable key and feature flags in that response are expected to be public. Never print the server configuration itself.
-
-**Completion condition:** public sign-in, verified email, recovery and signed deletion events work in the intended environment.
+Codes expire in 15 minutes. The browser receives a secure session cookie after verification. Authors can sign in again by requesting another code, and can request private account cleanup in the workspace. Restricted reviewer Clerk sign-in and MFA remain required.
 
 ## 6. Configure the journal with writes disabled
 
@@ -184,51 +165,29 @@ Before collection, confirm the configured values shown in the workspace match th
 
 **Completion condition:** the public reading experience works, configuration passes PHP syntax checks, and new writes/publication remain paused.
 
-## 7. Provision Anteneh’s restricted reviewer account
+## 7. Provision the journal administrator (single reviewer)
 
-Follow [the staff Clerk setup](chatbot-admin-clerk.md) for the restricted instance, with these journal-specific requirements:
+The journal has one administrator who holds every reviewer permission (`verify`, `review`, `publish`, `maintain`). Reviewer access lives in the normal journal app at `/ethioware-journal/reviewer` and needs **two factors**: a one-time code emailed to the administrator address, then a 6-digit authenticator-app code. No separate Clerk instance, `journal_grants` row or hosting-shell reviewer tool is involved.
 
-1. Confirm Anteneh’s staff email privately. Reuse or invite his named account in the restricted instance. Complete activation privately; never commit an invitation/password.
-2. Confirm the restricted instance’s issuer differs from the public student instance. Configure the restricted publishable key and **backend secret** in `chatbot/config.php`. Unlike the older chatbot guide’s optional-secret scenario, journal staff authorization always needs `CLERK_SECRET_KEY` to verify a live session.
-3. Restrict signup and configure an exact verified-email allowlist for authorized staff. Review existing chatbot users before narrowing shared allowlists. Keep the instance’s authorized parties aligned with the exact site origins also listed in `PUBLIC_ALLOWED_ORIGINS`.
-4. Require and complete MFA. The journal checks the signed token’s second-factor verification information as well as live session status. Enrolling a factor without completing the sign-in challenge is insufficient.
-5. Obtain the actual restricted issuer and Anteneh’s exact Clerk `user_…` subject from the verified account. Do not substitute an email address or a subject from the public instance.
-6. Provision the four exact grants using the following server-side prepared statements. Replace the issuer and subject placeholders; these are identity identifiers, not bearer tokens:
+1. Choose the administrator mailbox privately. Run `php scripts/journal-admin-totp.php ADMIN_EMAIL` on a trusted computer. It prints a 32-character secret and an `otpauth://` link. Add the secret to the authenticator app (enter it manually, or use the link). Do not paste either into a ticket, chat or the repository.
+2. In the private `api/config.php` (never committed) set:
 
-```sh
-EW_SITE_ROOT="$EW_DOCROOT" \
-EW_STAFF_ISSUER='https://ACTUAL_RESTRICTED_CLERK_ISSUER' \
-EW_STAFF_SUBJECT='user_ACTUAL_VERIFIED_SUBJECT' \
-"$EW_PHP" <<'PHP'
-<?php
-require getenv('EW_SITE_ROOT') . '/api/lib/journal.php';
-require getenv('EW_SITE_ROOT') . '/chatbot/admin/clerk.php';
-$issuer = getenv('EW_STAFF_ISSUER');
-$subject = getenv('EW_STAFF_SUBJECT');
-if ($issuer !== chatbot_clerk_issuer() || $issuer === ew_clerk_issuer()
-    || !preg_match('/^user_[A-Za-z0-9]+$/D', $subject)) {
-    fwrite(STDERR, "Verify the restricted issuer and subject before provisioning.\n");
-    exit(1);
-}
-$db = ew_db();
-j_tx($db, function () use ($db, $issuer, $subject) {
-    foreach (['verify', 'review', 'publish', 'maintain'] as $permission) {
-        ew_stmt($db, 'INSERT IGNORE INTO journal_grants (issuer,subject,permission) VALUES (?,?,?)',
-            [$issuer, $subject, $permission]);
-    }
-});
-echo "Four named reviewer grants provisioned. Verify them in the staff workspace.\n";
-PHP
+```php
+define('JOURNAL_LOCAL_AUTH_ENABLED', true);          // requires db/journal-auth.sql and working mail
+define('JOURNAL_ADMIN_EMAIL', 'ADMIN_EMAIL');
+define('JOURNAL_ADMIN_TOTP_SECRET', 'SECRET_FROM_STEP_1');
 ```
 
-The command verifies the configured issuer; the operator must independently verify the subject belongs to the intended person. It deliberately expands access and should be recorded as an administrative provisioning action.
+   Administrator mode is on only when all three are set and valid. While it is on, the Clerk staff path is disabled, so there is one reviewer identity path only.
+3. Open `/ethioware-journal/reviewer`, request the email code, enter it, then enter the authenticator code. The reviewer session lasts 4 hours, each authenticator code works once, and attempts are rate-limited. Every reviewer action and document access is written to `journal_audit` under issuer `ethioware-journal-admin`.
+4. Test **Student verification** and **Manuscript review** end to end. Then confirm a separate student email session and a signed-out browser both get 401/403 from `/api/journal/reviewer.php`.
+5. To rotate or revoke: generate a new secret and replace the config value (this invalidates the old authenticator), or empty `JOURNAL_ADMIN_EMAIL` to turn reviewer access off.
 
-7. Open `https://ethioware.org/ethioware-journal/reviewer` in a separate staff browser profile. Complete MFA and test both **Student verification** and **Manuscript review**. The latter currently requires `review` and `publish`; approval requires both, and publication maintenance requires `maintain`.
-8. Test an unrelated restricted staff account with no journal grants and a public student account. Both must be denied journal staff actions. A chatbot PHP session or shared password does not authorize journal operations.
+Note: administrator mode treats a compromised administrator mailbox **and** authenticator device as the trust boundary. If the administrator also submits a paper, the same person can decide on it; record a second editor's review for any such paper.
 
-For immediate revocation, delete only the target issuer/subject’s `journal_grants` rows through the private database administrator interface and revoke the restricted Clerk session/account as appropriate. Retain the minimum audit history.
+If administrator mode is not configured, the earlier restricted-Clerk path still applies (restricted issuer, exact `user_…` subject in `journal_grants`, MFA). See [the staff Clerk setup](chatbot-admin-clerk.md).
 
-**Completion condition:** Anteneh can complete both review workflows, MFA works and unrelated accounts are denied.
+**Completion condition:** the administrator completes both review workflows with email code plus authenticator code, and unrelated accounts are denied.
 
 ## 8. Install matching private workers and cron
 
@@ -339,7 +298,7 @@ TEST_MYSQL_HOST=127.0.0.1 TEST_MYSQL_PORT=3306 TEST_MYSQL_USER=DISPOSABLE_TEST_U
   python3 ci/journal-database-test.py
 ```
 
-Supply any test password through the approved test environment rather than adding it to this command or committing it. The test creates/drops a random database and substitutes identity/Zenodo transport only inside a temporary copy. CI also runs it with MariaDB. This does not replace live Clerk, MFA, actual sandbox API, cPanel or mail acceptance.
+Supply any test password through the approved test environment rather than adding it to this command or committing it. The test creates/drops a random database and substitutes identity/Zenodo transport only inside a temporary copy. CI also runs it with MariaDB. This does not replace live email delivery, staff MFA, actual sandbox API, or cPanel acceptance.
 
 **Completion condition:** all acceptance steps and required CI checks pass; record evidence and any remaining launch blockers.
 
@@ -348,7 +307,7 @@ Supply any test password through the approved test environment rather than addin
 Repeat the provisioning steps against production without copying staging data. Confirm the web deploy and private workers are from the intended release, production backups are restorable, production secrets are configured and no synthetic jobs/recipients are queued.
 
 1. Set `JOURNAL_READ_ENABLED=true` after schema installation. Keep intake/publishing false. Complete the main runbook’s GET-based routing, private-path and certificate checks.
-2. Confirm production public Clerk, restricted Clerk/MFA, named grants, signed webhooks and maintenance scheduling. Keep public auth enabled so deletion events can be processed.
+2. Confirm production author email sign-in, restricted Clerk and MFA, named grants, and maintenance scheduling.
 3. After editorial approval of the wording and operational values, set `JOURNAL_POLICY_APPROVED=true`. Recheck the transcript consent notice, guardian contact, supported languages, expiry and license in the workspace.
 4. Confirm `JOURNAL_ZENODO_ENV='production'`, the production token belongs to the controlled account and pending jobs have the correct environment. Do not change sandbox jobs into production jobs. Keep `JOURNAL_PUBLISH_ENABLED=false` until an actual paper is ready.
 5. After inspecting queued recipients and confirming production mail, set `JOURNAL_NOTIFICATIONS_ENABLED=true`. Confirm the editor can receive notices.

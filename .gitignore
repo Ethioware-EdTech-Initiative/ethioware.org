@@ -31,3 +31,9 @@ id_rsa*
 .env.*
 playwright-report/
 test-results/
+
+# LMS: written by the deploy job; points index.php at the app folder on the server
+!/lms/app/lib/Config.php
+lms/public/app-root.php
+lms/storage/*
+!lms/storage/.gitkeep

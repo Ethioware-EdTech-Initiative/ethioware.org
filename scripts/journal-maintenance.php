@@ -3,6 +3,11 @@ if (PHP_SAPI!=='cli') { http_response_code(404); exit; }
 $site=getenv('ETHIOWARE_SITE_ROOT')?:dirname(__DIR__); require_once $site.'/api/lib/journal.php'; ew_config(); $db=ew_db();
 if ((int)(j_one($db,"SELECT GET_LOCK('ethioware-journal-maintenance',0) AS acquired")['acquired']??0)!==1) exit;
 try {
+ if (ew_enabled('JOURNAL_LOCAL_AUTH_ENABLED')) {
+  ew_stmt($db,'DELETE FROM journal_signin_codes WHERE expires_at<=NOW()');
+  ew_stmt($db,'DELETE FROM journal_sessions WHERE expires_at<=NOW()');
+  if (j_admin_enabled()) ew_stmt($db,'DELETE FROM journal_admin_sessions WHERE expires_at<=NOW()');
+ }
  foreach (j_all($db,'SELECT id FROM journal_files WHERE expires_at<=NOW() AND removed_at IS NULL LIMIT 100') as $f) {
   $path=j_file_path($f['id']); if (is_file($path)&&!unlink($path)) continue;
   ew_stmt($db,'UPDATE journal_files SET removed_at=NOW() WHERE id=?',[$f['id']]);
