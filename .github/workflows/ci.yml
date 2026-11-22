@@ -104,6 +104,8 @@ jobs:
         run: php ci/clerk-auth-test.php
       - name: Public authentication regression tests
         run: php ci/public-auth-test.php
+      - name: Journal metadata and citation checks
+        run: php ci/journal-test.php
       - name: Native forms and error responses
         run: python3 ci/http-smoke-test.py
       - name: Chatbot knowledge, prompt and gate tests
@@ -141,6 +143,13 @@ jobs:
           TEST_MYSQL_PORT: "3306"
           TEST_MYSQL_USER: root
         run: python3 ci/database-test.py
+
+      - name: Journal transaction and publication recovery tests
+        env:
+          TEST_MYSQL_HOST: 127.0.0.1
+          TEST_MYSQL_PORT: "3306"
+          TEST_MYSQL_USER: root
+        run: python3 ci/journal-database-test.py
 
   guard:
     name: Repo hygiene & secret guard

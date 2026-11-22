@@ -8,6 +8,7 @@ modules=Path('/usr/libexec/apache2') if Path('/usr/libexec/apache2').exists() el
 mime='/etc/apache2/mime.types' if Path('/etc/apache2/mime.types').exists() else '/etc/mime.types'
 with tempfile.TemporaryDirectory(prefix='ethioware-apache-') as tmp:
     root=Path(tmp);site=root/'site';site.mkdir();(site/'.htaccess').write_text((repo/'.htaccess').read_text()+'\nRewriteRule ^maintenance$ - [R=503,L]\n');(site/'index.html').write_text('Home');(site/'privacy.html').write_text('Privacy')
+    (site/'pages').mkdir();(site/'pages/journal.php').write_text('Journal route')
     (site/'certificates').mkdir();(site/'certificates/WI_TEST.html').write_text('Certificate')
     for f in ['404.html','503.html']:(site/f).write_text((repo/f).read_text())
     for f in ['api/lib/hidden.php','docs/internal.md','research-scholars/schema.sql','.env.local','api/config.php','scripts/worker.php']:
@@ -33,9 +34,11 @@ with tempfile.TemporaryDirectory(prefix='ethioware-apache-') as tmp:
             try:
                 with socket.create_connection(('127.0.0.1',port),timeout=.1):break
             except OSError:time.sleep(.05)
-        checks=[('/',200),('/privacy',200),('/WI_TEST',200),('/missing',404),('/api/lib/hidden.php',403),('/docs/internal.md',403),('/research-scholars/schema.sql',403),('/.env.local',403),('/api/config.php',403),('/scripts/worker.php',403)]
+        checks=[('/ethioware-journal',200),('/ethioware-journal/archive',200),('/ethioware-journal/articles/'+('a'*24)+'/versions/2',200),('/',200),('/privacy',200),('/WI_TEST',200),('/missing',404),('/api/lib/hidden.php',403),('/docs/internal.md',403),('/research-scholars/schema.sql',403),('/.env.local',403),('/api/config.php',403),('/scripts/worker.php',403)]
         for path,status in checks:
             actual,headers,body=get(path);assert actual==status,(path,actual,body,(root/'error.log').read_text())
+        status,headers,body=get('/ethioware-journal/');assert status==301 and headers['Location'].endswith('/ethioware-journal')
+        status,headers,body=get('/ethioware-journal');assert headers['X-Robots-Tag']=='noindex, nofollow'
         status,headers,body=get('/maintenance');assert status==503 and headers['Retry-After']=='300' and 'back shortly' in body
         status,headers,body=get('/about');assert status==302 and headers['Location'].endswith('/#about'),dict(headers)
         print('Apache: certificate/pretty URLs, section redirect, branded 404/503 with Retry-After and private-file denial passed')

@@ -10,6 +10,6 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin || event.request.mode !== 'navigate'
-    || /^\/(?:api|chatbot|cognify)(?:\/|$)/.test(url.pathname)) return;
+    || /^\/(?:api|chatbot|cognify|ethioware-journal)(?:\/|$)/.test(url.pathname)) return;
   event.respondWith(fetch(event.request).catch(async () => (await caches.match(OFFLINE)) || new Response('You are offline. Reconnect and try again.', {status:503, headers:{'Content-Type':'text/plain'}})));
 });

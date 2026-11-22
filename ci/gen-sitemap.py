@@ -17,6 +17,11 @@ BASE = "https://ethioware.org"
 TODAY = datetime.date.today().isoformat()
 
 PRIMARY = [
+    ("/ethioware-journal", "pages/journal.php", "0.8", "weekly"),
+    ("/ethioware-journal/archive", "pages/journal.php", "0.7", "weekly"),
+    ("/ethioware-journal/about", "pages/journal.php", "0.5", "monthly"),
+    ("/ethioware-journal/author-guidelines", "pages/journal.php", "0.5", "monthly"),
+    ("/ethioware-journal/policies", "pages/journal.php", "0.5", "monthly"),
     ("/", "index.html", "1.0", "weekly"),
     ("/apply.html", "apply.html", "0.8", "monthly"),
     ("/pay.html", "pay.html", "0.8", "monthly"),

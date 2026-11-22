@@ -1,0 +1,48 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const {execFileSync} = require('node:child_process');
+const {JSDOM} = require('jsdom');
+const html = execFileSync('php', ['-r', "$_SERVER['REQUEST_URI']='/ethioware-journal/dashboard'; require 'pages/journal.php';"], {encoding:'utf8'});
+const tick = () => new Promise(resolve => setTimeout(resolve, 20));
+async function setup() {
+  const dom = new JSDOM(html, {url:'https://ethioware.org/ethioware-journal/dashboard', runScripts:'outside-only'});
+  const w = dom.window, calls = [];
+  w.EthiowareAuth = {ready:async()=>({user:{id:'one'}}),token:async()=>'test-token'};
+  const state = {account:{full_name:'Student',school:'School'},email:'one@example.org',verification:{state:'pending'},manuscripts:[],files:[],intake_enabled:true};
+  w.fetch = async (url, options) => {
+    const body = options.body ? JSON.parse(options.body) : null; calls.push({url, body});
+    return {ok:true,json:async()=>body?.action==='save'?{success:true,id:'a'.repeat(24),revision:body.revision+1}:{success:true,...state}};
+  };
+  w.eval(fs.readFileSync('assets/js/journal.js','utf8')); await tick();
+  return {dom,w,calls,state};
+}
+test('journal account and manuscript content stay out of browser storage', async()=>{
+  const s=await setup(); assert.equal(s.w.document.querySelector('#j-workspace').hidden,false);
+  assert.equal(s.w.localStorage.length,0); assert.equal(s.w.sessionStorage.length,0);
+  s.w.dispatchEvent(new s.w.CustomEvent('ethioware:identity',{detail:{signedIn:false}}));
+  assert.equal(s.w.document.querySelector('#j-workspace').hidden,true); assert.equal(s.w.document.querySelector('#j-paper-list').children.length,0); s.dom.window.close();
+});
+test('concurrent first draft saves reuse the created manuscript and next revision',async()=>{
+  const s=await setup(); s.w.document.querySelector('#j-new').click(); await tick();
+  const form=s.w.document.querySelector('#j-draft'); form.elements.title.value='A saved discovery';
+  form.dispatchEvent(new s.w.Event('submit',{bubbles:true,cancelable:true})); form.dispatchEvent(new s.w.Event('submit',{bubbles:true,cancelable:true})); await tick(); await tick();
+  const saves=s.calls.filter(c=>c.body?.action==='save'); assert.equal(saves.length,2); assert.equal(saves[0].body.id,''); assert.equal(saves[1].body.id,'a'.repeat(24)); assert.equal(saves[1].body.revision,1);
+  assert.equal(s.w.localStorage.length,0); s.dom.window.close();
+});
+test('public preview renders author input as text and excludes author emails',async()=>{
+  const s=await setup(); s.w.document.querySelector('#j-new').click(); await tick();
+  const form=s.w.document.querySelector('#j-draft'); form.elements.title.value='<img src=x onerror=alert(1)>';
+  s.w.document.querySelector('#j-preview').click(); const preview=s.w.document.querySelector('#j-public-preview');
+  assert.match(preview.textContent,/<img src=x/); assert.equal(preview.querySelector('img'),null); assert.equal(preview.textContent.includes('one@example.org'),false); s.dom.window.close();
+});
+
+test('an in-flight refresh cannot restore private content after sign-out',async()=>{
+  const s=await setup(); let release;
+  s.w.fetch=()=>new Promise(resolve=>{release=resolve;});
+  s.w.document.querySelector('#j-refresh').click(); await tick();
+  s.w.dispatchEvent(new s.w.CustomEvent('ethioware:identity',{detail:{signedIn:false}}));
+  release({ok:true,json:async()=>({success:true,...s.state})}); await tick();
+  assert.equal(s.w.document.querySelector('#j-workspace').hidden,true);
+  assert.equal(s.w.document.querySelector('#j-editor').hidden,true); s.dom.window.close();
+});

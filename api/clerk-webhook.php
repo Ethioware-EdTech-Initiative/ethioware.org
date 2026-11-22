@@ -27,6 +27,8 @@ ew_stmt($db,"INSERT INTO user_profiles (clerk_issuer, clerk_user_id, email) VALU
 $row=ew_profile_row($db,$identity,true);
 if (!$row['deleted_at'] && ($type==='user.deleted' || $updated>(int)$row['identity_updated_at'])) {
  if ($type==='user.deleted') {
+  require_once __DIR__.'/lib/journal.php';
+  if (j_one($db,"SELECT 1 AS installed FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='journal_accounts'")) j_delete_private($db,$identity);
   ew_stmt($db,"UPDATE user_profiles SET email='', full_name='', audience='', education_stage='', organization='', telegram='', campaign_json=NULL, landing_path='/', deleted_at=NOW(), identity_updated_at=?, version=version+1 WHERE id=?",[$updated,$row['id']]);
   ew_stmt($db,'DELETE FROM user_service_interests WHERE profile_id=?',[$row['id']]);
   ew_stmt($db,'DELETE FROM contact_consents WHERE profile_id=?',[$row['id']]);

@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   if (window.top !== window.self || /^\/(?:cognify|chatbot|privacy|404|503|offline)(?:\/|\.|$)/.test(location.pathname)) return;
+  const journal = location.pathname.startsWith('/ethioware-journal');
   const E = window.Ethioware;
   if (!E) return;
   let config, clerk, initialization, dialog, profileForm, currentProfile, currentUser, syncing = 0;
@@ -92,8 +93,8 @@
     dismiss();
     try {
       const instance = await init(); if (!instance) { unavailable(); return; }
-      if (instance.user) { await showProfile(); return; }
-      const returnTo = location.origin + location.pathname + location.hash;
+      if (instance.user) { if (!journal) await showProfile(); return; }
+      const returnTo = location.origin + location.pathname + location.search + location.hash;
       instance.openSignIn({withSignUp: true, forceRedirectUrl: returnTo, signUpForceRedirectUrl: returnTo});
     } catch (_) { unavailable(); }
   }
@@ -109,12 +110,14 @@
     currentUser = id; E.clearPrivateState(); const epoch = ++syncing;
     currentProfile = null; invitation.hidden = true;
     if (!id) {
+      window.dispatchEvent(new CustomEvent('ethioware:identity', {detail: {signedIn: false}}));
       userButton.replaceChildren(); accountButton.hidden = false; accountButton.textContent = 'Sign in';
       profileForm?.reset(); if (dialog?.open) dialog.close(); return;
     }
     dismiss(); accountButton.textContent = 'Your preferences';
     userButton.replaceChildren(); clerk.mountUserButton(userButton);
-    if (!config.profile_enabled) { accountButton.hidden = true; return; }
+    window.dispatchEvent(new CustomEvent('ethioware:identity', {detail: {signedIn: !!id}}));
+    if (journal || !config.profile_enabled) { accountButton.hidden = true; return; }
     try {
       const result = await apiProfile(); if (epoch !== syncing) return;
       currentProfile = result.profile;
@@ -182,6 +185,11 @@
       }
     });
   }
+  window.EthiowareAuth = {
+    ready: init, signIn,
+    async token() { const instance = await init(); return instance?.session?.getToken(); },
+    async signOut() { const instance = await init(); await instance?.signOut(); }
+  };
   accountButton.addEventListener('click', () => signIn());
   const timer = setInterval(() => {
     const now = performance.now();
@@ -189,7 +197,7 @@
     lastTick = now; E.session.setItem(elapsedKey, String(elapsed));
     if (E.session.getItem('ew_auth_prompted') || currentUser) { clearInterval(timer); return; }
     const active = document.activeElement;
-    if (elapsed >= 5000 && config?.prompt_enabled && clerk && !clerk.user && !document.hidden
+    if (elapsed >= 5000 && !journal && config?.prompt_enabled && clerk && !clerk.user && !document.hidden
       && !document.querySelector('dialog[open],.cl-modalBackdrop') && !active?.matches('input,textarea,select') && now - lastInteraction > 2000) {
       invitation.hidden = false; E.session.setItem('ew_auth_prompted','1'); clearInterval(timer);
     }
