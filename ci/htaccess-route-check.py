@@ -15,6 +15,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 CERT_RE = re.compile(r"^([A-Za-z0-9_-]+)(?:\.html)?$")
+# LMS-issued certificates: no static file, so the short URL redirects to the LMS verification page.
+LMS_CERT_RE = re.compile(r"^((?:MB|EB|SEB|LB)[0-9]{7,})/?$")
 
 
 def resolve(url_path):
@@ -33,6 +35,11 @@ def resolve(url_path):
         cert = os.path.join("certificates", m.group(1) + ".html")
         if os.path.isfile(os.path.join(ROOT, cert)):
             return cert
+
+    # LMS-issued certificate: redirect to the live verification page (only when no static file exists)
+    m = LMS_CERT_RE.match(p)
+    if m:
+        return "https://lms.ethioware.org/verify/" + m.group(1)
 
     # Extensionless pretty URL for top-level pages
     if os.path.isfile(os.path.join(ROOT, p + ".html")):
@@ -63,6 +70,17 @@ def main():
         got = resolve(page)
         if got != page + ".html":
             failures.append(f"/{page}  ->  {got!r}  (expected {page}.html)")
+
+    # LMS-issued certificates redirect to the verification page; legacy static ones are untouched above.
+    for code in ("MB9912319", "EB9912311", "SEB9912311", "LB9912311"):
+        checked += 1
+        got = resolve(code)
+        if got != "https://lms.ethioware.org/verify/" + code:
+            failures.append(f"/{code}  ->  {got!r}  (expected the LMS verification redirect)")
+    for bogus in ("MB12", "XX9912311", "MB99123x1"):
+        checked += 1
+        if resolve(bogus) is not None:
+            failures.append(f"/{bogus} should 404 but resolved to {resolve(bogus)!r}")
 
     # A bogus URL must 404.
     checked += 1

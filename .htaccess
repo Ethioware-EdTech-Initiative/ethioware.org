@@ -41,6 +41,15 @@ RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{DOCUMENT_ROOT}/certificates/$1.html -f
 RewriteRule ^([A-Za-z0-9_-]+)(?:\.html)?$ certificates/$1.html [L]
 
+# Certificates issued by the LMS (lms.ethioware.org) have no static file here:
+# their short URL redirects to the live verification page, which reads the
+# database (so a revocation or correction shows immediately). Existing static
+# certificates above always win. Code shape: prefix + DDMMYY + sequence.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{DOCUMENT_ROOT}/certificates/$1.html !-f
+RewriteRule ^((?:MB|EB|SEB|LB)[0-9]{7,})/?$ https://lms.ethioware.org/verify/$1 [R=302,L,NE]
+
 # ---------------------------------------------------------------------------
 # Extensionless pretty URLs for top-level pages
 # /privacy -> privacy.html, /apply -> apply.html, etc.
