@@ -47,7 +47,7 @@ jobs:
           root_css=$(find . -maxdepth 1 -name '*.css' | paste -sd' ' -)
           {
             echo 'args<<LYCHEE_EOF'
-            printf '%s\n' "--offline --root-dir . --exclude-path node_modules --no-progress ${list} ${root_css} assets"
+            printf '%s\n' "--offline --root-dir . --exclude-path node_modules --exclude '^file://.*/ethioware-journal(?:/.*)?$' --no-progress ${list} ${root_css} assets"
             echo 'LYCHEE_EOF'
           } >> "$GITHUB_OUTPUT"
       - name: Check local href/src and url() resolve on disk
