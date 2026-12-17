@@ -1,0 +1,12 @@
+# Existing homepage publication review
+
+Reviewed the four entries in `index.html` on 22 November 2026 for journal migration readiness. The homepage supplies titles and OneDrive links, without a verified byline, rights statement, publication status or identifier. The retrieval tool could not access any of the four links, so the document contents could not be inspected. This does not establish that the links are broken for human readers.
+
+| Existing title | Preserved source | Assessment and next action |
+| --- | --- | --- |
+| Academic Motivation of High School Students at Dr. Haddis Alemayehu Secondary School | [Original document](https://1drv.ms/b/c/f1d603e870f01970/IQR3fJUlQ47oTZICfghyivnmAWC4VqcBle5OgHq20L4tylM) | Hold import. Confirm ordered authors and student eligibility, human-participant ethics, current acceptance/publication status, license/rights, and any existing DOI or repository record. |
+| Beyond Access: Utilization of Educational Technologies at Selected High Schools in Addis Ababa | [Original document](https://1drv.ms/b/c/f1d603e870f01970/IQT5Mf6kUIEDSqeYshXIHInRAT7YCBUX8kAZkNQqSUgD6ns) | Hold import. Confirm ordered authors, permissions for school/student research, publication status, license/rights, and identifiers before creating a journal submission. |
+| Computing Education in African Countries: A Literature Review and Contextualised Learning Materials | [Original document](https://1drv.ms/b/c/f1d603e870f01970/IQQFVIZ0IOLbSbFsVCLT2wTXAbzn5esLGdTUI-ohVBzvqeU) | Hold import. Confirm byline, rights to learning materials and third-party extracts, external publication status, and existing identifiers. |
+| Navigating the Labyrinth: The Challenge of Contacting Stakeholders in Ethiopia’s Education Sector | [Original document](https://1drv.ms/b/c/f1d603e870f01970/IQSwCtyoq1gZRI8A-KjvwsE0ASKiqZ0KQPHlLWM3rl9fDkE) | Hold import. Confirm authorship, treatment of stakeholder information, rights, publication status, and any DOI or earlier deposit. |
+
+No journal records were seeded and no files were deposited. The original homepage titles and embeds are preserved. Anteneh should obtain accessible source files and author confirmations, document each rights/status/identifier decision, and route eligible manuscripts through screening. An existing identifier must be assessed before any new deposit to avoid duplicate registration. A document being linked under “Publications” on the homepage does not by itself establish peer review or external publication.

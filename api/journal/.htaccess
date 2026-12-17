@@ -1,0 +1,12 @@
+# Private previews override the site's PDF expiry defaults.
+<IfModule mod_expires.c>
+  ExpiresActive Off
+</IfModule>
+<IfModule mod_headers.c>
+  <FilesMatch "^(file|coauthor-file)\.php$">
+    Header always set Cache-Control "private, no-store, max-age=0"
+    Header always set Pragma "no-cache"
+    Header always set Expires "0"
+    Header always set X-Robots-Tag "noindex, nofollow"
+  </FilesMatch>
+</IfModule>

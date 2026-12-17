@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Disposable DB/HTTP journal integration. Identity and Zenodo transport replaced ONLY in temp copy.
+Run with TEST_MYSQL_SOCKET or TEST_MYSQL_HOST/PORT. Never reads production config.
+"""
+import re, os, subprocess, tempfile, shutil, socket, time, json, urllib.request, urllib.error, uuid, hashlib
+from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+name='journal_test_'+uuid.uuid4().hex[:12]
+sock=os.environ.get('TEST_MYSQL_SOCKET',''); host=os.environ.get('TEST_MYSQL_HOST','127.0.0.1'); port=int(os.environ.get('TEST_MYSQL_PORT','3306'))
+args=['mariadb' if shutil.which('mariadb') else 'mysql','--batch','--skip-column-names','-u',os.environ.get('TEST_MYSQL_USER','root')]
+args+=['--socket',sock] if sock else ['-h',host,'-P',str(port)]
+env={**os.environ,'MYSQL_PWD':os.environ.get('TEST_MYSQL_PASSWORD','')}
+def sql(q): return subprocess.check_output(args,input=('USE '+name+'; '+q).encode(),env=env,stderr=subprocess.PIPE).decode().strip()
+subprocess.run(args,input=('CREATE DATABASE '+name+' CHARACTER SET utf8mb4;').encode(),env=env,check=True)
+server=None
+try:
+ with tempfile.TemporaryDirectory(prefix='ethioware-journal-test-') as tmp:
+  site=Path(tmp)/'site'; site.mkdir(); storage=Path(tmp)/'private'; storage.mkdir()
+  for folder in ['api','chatbot','research-scholars','pages','scripts']:
+   shutil.copytree(root/folder,site/folder,ignore=shutil.ignore_patterns('config.php'))
+  (site/'chatbot/config.php').write_text('<?php')
+  vals=['localhost' if sock else host,os.environ.get('TEST_MYSQL_USER','root'),os.environ.get('TEST_MYSQL_PASSWORD',''),name,port,sock or None]
+  expr=','.join('null' if x is None else str(x) if isinstance(x,int) else json.dumps(x) for x in vals)
+  (site/'research-scholars/config.php').write_text('<?php function rsp_get_connection(): mysqli { return new mysqli('+expr+'); }')
+  sql((root/'db/reliability-auth.sql').read_text()); sql((root/'db/journal.sql').read_text()); sql((root/'db/journal.sql').read_text())
+  # Keep endpoint validation, ownership, transactions and all SQL real; fake identity at one boundary.
+  p=site/'api/lib/profile.php'; p.write_text(p.read_text().replace('function ew_public_auth():','function original_ew_public_auth():')+'''
+function ew_public_auth(): array {
+ $id=$_SERVER['HTTP_X_TEST_USER']??''; if (!$id) ew_fail(401,'sign_in','Sign in.');
+ return ['issuer'=>'https://public.test','user_id'=>$id,'email'=>$id.'@example.org','name'=>'Synthetic Student'];
+}
+''')
+  p=site/'api/lib/journal.php'; p.write_text(p.read_text().replace('function j_staff(mysqli','function original_j_staff(mysqli')+'''
+function j_staff(mysqli $db,string $permission): array {
+ $who=['issuer'=>'https://staff.test','user_id'=>$_SERVER['HTTP_X_TEST_STAFF']??''];
+ if (!j_one($db,'SELECT permission FROM journal_grants WHERE issuer=? AND subject=? AND permission=?',[$who['issuer'],$who['user_id'],$permission])) ew_fail(403,'journal_grant','No journal permission.');
+ return $who;
+}
+''')
+  with socket.socket() as s: s.bind(('127.0.0.1',0)); httpport=s.getsockname()[1]
+  origin='http://127.0.0.1:'+str(httpport)
+  config={**os.environ,'PUBLIC_ALLOWED_ORIGINS':origin,'JOURNAL_READ_ENABLED':'true','JOURNAL_INTAKE_ENABLED':'true','JOURNAL_POLICY_APPROVED':'true','JOURNAL_ABANDONED_DAYS':'7','JOURNAL_GUARDIAN_CONTACT':'info@ethioware.org','JOURNAL_LANGUAGES':'English','JOURNAL_LICENSE':'cc-by-4.0','JOURNAL_PRIVATE_STORAGE':str(storage),'JOURNAL_ZENODO_ENV':'production','JOURNAL_PUBLISH_ENABLED':'true','JOURNAL_ZENODO_PRODUCTION_TOKEN':'synthetic-test-token','ETHIOWARE_SITE_ROOT':str(site)}
+  (site/'router.php').write_text("<?php if(str_starts_with($_SERVER['REQUEST_URI'],'/ethioware-journal')) {require __DIR__.'/pages/journal.php'; return true;} return false;")
+  log=open(Path(tmp)/'php.log','w+')
+  server=subprocess.Popen(['php','-d','upload_max_filesize=20M','-d','post_max_size=21M','-S','127.0.0.1:'+str(httpport),'-t',str(site),str(site/'router.php')],env=config,stdout=log,stderr=log)
+  def req(path,body=None,user='one',staff='',method=None,content_type=None):
+   data=json.dumps(body).encode() if isinstance(body,dict) else body
+   h={'Origin':origin,'X-Test-User':user,'X-Test-Staff':staff}
+   if data is not None:h['Content-Type']=content_type or 'application/json'
+   r=urllib.request.Request(origin+path,data=data,headers=h,method=method or ('POST' if data is not None else 'GET'))
+   try: response=urllib.request.urlopen(r)
+   except urllib.error.HTTPError as e: response=e
+   raw=response.read(); ct=response.headers.get('Content-Type','')
+   return response.status,json.loads(raw) if 'application/json' in ct else raw,response.headers
+  def post(body,**kw):
+   code,data,_=req('/api/journal/workspace.php',body,**kw); return code,data
+  def review(body):
+   code,data,_=req('/api/journal/reviewer.php',body,staff='editor'); return code,data
+  for _ in range(100):
+   try:
+    if req('/api/journal/workspace.php')[0]==200:break
+   except OSError:time.sleep(.05)
+  def upload(kind,contents=b'%PDF-1.4\nsynthetic testing document',ext='pdf',user='one',consent=True):
+   boundary='journaltestboundary'; body=b''
+   for k,v in [('kind',kind),('consent','true' if consent else 'false')]:body+=f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+   body+=f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="test.{ext}"\r\nContent-Type: application/pdf\r\n\r\n'.encode()+contents+f'\r\n--{boundary}--\r\n'.encode()
+   return req('/api/journal/upload.php',body,user=user,content_type='multipart/form-data; boundary='+boundary)
+  assert upload('transcript',consent=False)[0]==422
+  code,data,_=upload('transcript'); assert code==200,data; transcript=data['file']['id']
+  assert upload('manuscript',b'not a pdf')[0]==422
+  code,data,_=upload('manuscript'); assert code==200,data; manuscript=data['file']['id']
+  assert post({'action':'onboard','full_name':'Test','school':'School','file_id':transcript,'consent':False})[0]==422
+  assert post({'action':'onboard','full_name':'Test','school':'School','file_id':transcript,'consent':True})[0]==200
+  assert req('/api/journal/file.php?id='+transcript)[0]==403
+  assert req('/api/journal/file.php?id='+manuscript,user='two')[0]==403
+  assert req('/api/journal/reviewer.php?action=verifications',staff='unrelated')[0]==403
+  for perm in ['verify','review','publish','maintain']: sql("INSERT INTO journal_grants VALUES ('https://staff.test','editor','"+perm+"');")
+  code,_,headers=req('/api/journal/file.php?id='+transcript+'&staff=1',staff='editor'); assert code==200 and 'no-store' in headers['Cache-Control'] and headers['Expires']=='0'
+  assert sql("SELECT COUNT(*) FROM journal_audit WHERE action='document_access';")=='1'
+  draft={'title':'Synthetic discovery','abstract':'A test abstract','subject':'Computing','keywords':'testing, research','authors':[{'name':'Test Student','affiliation':'School','email':'one@example.org'}],'corresponding_email':'one@example.org','manuscript':manuscript,'ethics':'None','conflicts':'None','license':'cc-by-4.0','originality':True,'authorship':True,'posting_authorization':True}
+  code,data=post({'action':'save','draft':draft}); assert code==200,data; mid=data['id']; rev=data['revision']
+  assert post({'action':'save','id':mid,'revision':rev,'draft':draft},user='two')[0]==404
+  assert post({'action':'save','draft':draft},user='two')[0]==422 # stolen file reference
+  assert post({'action':'submit','id':mid})[0]==403 # verification pending
+  case=sql('SELECT MAX(id) FROM journal_verifications;')
+  assert review({'action':'verify','id':case,'state':'verified','reason':'Synthetic current term evidence'})[0]==200
+  # External coauthors approve exactly one saved draft using verified identity and an expiring secret.
+  co={**draft,'authors':draft['authors']+[{'name':'External author','affiliation':'Other School','email':'two@example.org'}]}
+  code,extra=post({'action':'save','draft':co}); assert code==200,extra; coid=extra['id']
+  assert post({'action':'submit','id':coid})[0]==422
+  assert post({'action':'invite','id':coid})[0]==200
+  invitation=sql("SELECT message FROM journal_notifications WHERE recipient='two@example.org' ORDER BY id DESC LIMIT 1;")
+  cid,token=re.search(r'#confirm=([a-f0-9]{32})\.([a-f0-9]{64})',invitation).groups()
+  assert req('/api/journal/confirm.php',{'id':cid,'token':token,'action':'preview'},user='three')[0]==404
+  preview=req('/api/journal/confirm.php',{'id':cid,'token':token,'action':'preview'},user='two'); assert preview[0]==200 and 'email' not in preview[1]['draft']['authors'][0]
+  assert req('/api/journal/coauthor-file.php',{'id':cid,'token':token},user='two')[0]==200
+  assert req('/api/journal/coauthor-file.php',{'id':cid,'token':token,'file':transcript},user='two')[0]==404
+  assert req('/api/journal/confirm.php',{'id':cid,'token':token,'confirm':True},user='two')[0]==200
+  co['abstract']='Changed after confirmation'
+  assert post({'action':'save','id':coid,'revision':extra['revision'],'draft':co})[0]==200
+  assert post({'action':'submit','id':coid})[0]==422
+  assert req('/api/journal/confirm.php',{'id':cid,'token':token,'confirm':True},user='two')[0]==409
+  assert post({'action':'save','id':mid,'revision':999,'draft':draft})[0]==409
+  bad={**draft,'posting_authorization':False}
+  code,data=post({'action':'save','id':mid,'revision':rev,'draft':bad}); assert code==200,data; rev=data['revision']
+  assert post({'action':'submit','id':mid})[0]==422
+  code,data=post({'action':'save','id':mid,'revision':rev,'draft':draft}); rev=data['revision']; assert code==200,data
+  assert post({'action':'submit','id':mid})[0]==200
+  assert post({'action':'submit','id':mid})[0]==200
+  assert sql('SELECT COUNT(*) FROM journal_versions;')=='1'
+  assert post({'action':'save','id':mid,'revision':rev,'draft':draft})[0]==409
+  assert review({'action':'decision','id':mid,'version':1,'decision':'revisions','reason':'Clarify methods'})[0]==200
+  draft['response']='Methods clarified.'
+  code,data=post({'action':'save','id':mid,'revision':rev,'draft':draft}); rev=data['revision']; assert code==200,data
+  assert post({'action':'submit','id':mid})[0]==200
+  approve={'action':'decision','id':mid,'version':2,'decision':'approved','reason':'Suitable preprint'}
+  assert review(approve)[0]==200
+  assert review(approve)[0]==409 and sql('SELECT COUNT(*) FROM journal_jobs;')=='1'
+  assert req('/ethioware-journal/articles/'+mid)[0]==404
+  # The exact production worker runs against a deterministic local transport fixture, without network.
+  fixture=Path(tmp)/'remote.json'; fixture.write_text('{}')
+  transport=site/'scripts/transport-fixture.php'
+  transport.write_text('''<?php
+function j_remote(string $method,string $url,string $token,$body=null,?string $file=null): array {
+ $path=getenv('J_TEST_REMOTE'); $state=json_decode(file_get_contents($path),true); $save=function()use(&$state,$path){file_put_contents($path,json_encode($state));};
+ if ($method==='POST' && str_ends_with($url,'/depositions')) { $state['creates']=($state['creates']??0)+1; $state['remote']=['id'=>123,'links'=>['bucket'=>'https://zenodo.org/api/files/test'],'metadata'=>$body['metadata'],'files'=>[],'submitted'=>false]; $save(); return $state['remote']; }
+ if ($method==='POST' && str_ends_with($url,'/actions/newversion')) { $state['newversions']=($state['newversions']??0)+1; $state['remote']['id']=124; $state['remote']['submitted']=false; $state['remote']['state']='inprogress'; $state['remote']['links']['latest_draft']='https://zenodo.org/api/deposit/depositions/124'; $save(); return $state['remote']; }
+ if ($method==='PUT' && $file) { $state['remote']['files'][]=['id'=>'file'.count($state['remote']['files']),'filename'=>basename($url),'checksum'=>'md5:'.hash_file('md5',$file)]; $save(); return []; }
+ if ($method==='PUT') { $state['remote']['metadata']=$body['metadata']; $save(); return $state['remote']; }
+ if ($method==='DELETE') { $state['remote']['files']=[]; $save(); return []; }
+ if ($method==='POST' && str_ends_with($url,'/actions/publish')) { $state['remote']['submitted']=true; $state['remote']['state']='done'; $state['remote']['doi']='10.5281/zenodo.'.$state['remote']['id']; $save(); throw new RuntimeException('lost_response_after_remote_commit'); }
+ return $state['remote'];
+}
+''')
+  p=site/'scripts/journal-worker.php'; p.write_text(p.read_text().replace('function j_remote(', 'function original_j_remote(').replace("$db=ew_db();", "require __DIR__.'/transport-fixture.php'; $db=ew_db();"))
+  def worker():return subprocess.run(['php',str(p)],env={**config,'J_TEST_REMOTE':str(fixture)},capture_output=True,text=True)
+  result=worker(); assert result.returncode==0,result.stderr
+  assert sql('SELECT state FROM journal_jobs;')=='reconcile'
+  result=worker(); assert json.loads(fixture.read_text())['creates']==1 # no blind retry
+  assert review({'action':'reconcile','id':mid,'version':2,'draft_id':'123','reason':'Matched remote marker'})[0]==200
+  result=worker(); assert result.returncode==0,result.stderr
+  assert sql('SELECT state FROM journal_jobs;')=='done',(result.stderr,sql('SELECT last_error FROM journal_jobs;'))
+  assert json.loads(fixture.read_text())['creates']==1
+  code,html,_=req('/ethioware-journal/articles/'+mid); assert code==200 and b'Preprint' in html and b'citation_doi' in html and b'one@example.org' not in html
+  assert req('/api/journal/download.php?article='+mid+'&version=2',user='')[0]==200
+  assert review({'action':'publisher','id':mid,'state':'published','publisher_name':'External Journal','publisher_url':'https://example.org/paper','publisher_citation':'Published citation','reason':'Verified synthetic link'})[0]==200
+  assert b'Read published paper' in req('/ethioware-journal/articles/'+mid)[1]
+  assert req('/api/journal/download.php?article='+mid+'&version=2',user='')[0]==200 # preprint persists
+  assert b'Version 2' in req('/ethioware-journal/articles/'+mid+'/versions/2?format=bibtex')[1]
+  assert b'Synthetic discovery' in req('/ethioware-journal/archive?q=Synthetic&subject=Computing&year=2026&status=published')[1]
+  assert mid.encode() in req('/ethioware-journal/sitemap.xml')[1]
+  assert req('/ethioware-journal/articles/'+('f'*24))[0]==404
+  # A later release uses Zenodo versioning, keeps old version URLs and downloads.
+  code,data=post({'action':'save','id':mid,'revision':rev,'draft':{**draft,'title':'Second public release'}}); assert code==200,data
+  assert post({'action':'submit','id':mid})[0]==200
+  assert review({**approve,'version':3})[0]==200
+  result=worker(); assert result.returncode==0,result.stderr
+  assert review({'action':'reconcile','id':mid,'version':3,'draft_id':'124','reason':'Matched second version'})[0]==200
+  result=worker(); assert result.returncode==0,result.stderr
+  remote=json.loads(fixture.read_text()); assert remote['creates']==1 and remote['newversions']==1
+  assert b'Second public release' in req('/ethioware-journal/articles/'+mid)[1]
+  assert b'Synthetic discovery' in req('/ethioware-journal/articles/'+mid+'/versions/2')[1]
+  assert req('/api/journal/download.php?article='+mid+'&version=2',user='')[0]==200
+  # Deletion schedules private evidence but preserves public file bytes.
+  assert req('/api/journal/workspace.php',method='DELETE')[0]==200
+  assert sql("SELECT COUNT(*) FROM journal_files WHERE id='"+transcript+"' AND expires_at<=NOW();")=='1'
+  assert req('/api/journal/download.php?article='+mid+'&version=2',user='')[0]==200
+  maintenance=subprocess.run(['php',str(site/'scripts/journal-maintenance.php')],env=config,capture_output=True,text=True); assert maintenance.returncode==0,maintenance.stderr
+  assert not (storage/transcript).exists() and (storage/manuscript).exists()
+  print('Journal DB/HTTP tests passed: migration replay, consent, upload validation, private access/audit, grant denial, eligibility, revision conflicts, immutable submissions, revision loop, unique approval, timeout reconciliation without duplicate deposit, public HTML/citations/search, persistent download, deletion and retention cleanup')
+finally:
+ if server:server.terminate();server.wait(timeout=5)
+ subprocess.run(args,input=('DROP DATABASE '+name+';').encode(),env=env,check=True)

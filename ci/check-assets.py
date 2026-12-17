@@ -20,6 +20,7 @@ Run from the repo root:  python3 ci/check-assets.py
 import os
 import re
 import sys
+from urllib.parse import unquote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASELINE = os.path.join(ROOT, "ci", "known-missing-assets.txt")
@@ -42,7 +43,7 @@ def served_base(html_relpath):
 
 
 def resolve(ref, base):
-    ref = ref.split("?")[0].split("#")[0]
+    ref = unquote(ref.split("?")[0].split("#")[0])
     if not ref:
         return None
     if ref.startswith("/"):
@@ -59,7 +60,10 @@ def resolve(ref, base):
                 stack.pop()
             continue
         stack.append(p)
-    return "/".join(stack)
+    target = "/".join(stack)
+    if re.fullmatch(r"ethioware-journal(?:/(?:archive|about|author-guidelines|policies|submit|dashboard|reviewer|sitemap\.xml))?", target):
+        return "pages/journal.php"
+    return target
 
 
 def load_baseline():

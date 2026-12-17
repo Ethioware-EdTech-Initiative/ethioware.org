@@ -255,7 +255,10 @@
       }
     </style>
   <link rel="stylesheet" href="assets/css/apple.css?v=20261008" />
-  </head>
+  <link rel="stylesheet" href="/assets/css/states.css?v=20261024">
+<script src="/assets/js/reliability.js?v=20261024"></script>
+<script src="/assets/js/public-auth.js?v=20261024" defer></script>
+</head>
   <body>
     <header class="header" id="header">
       <nav class="nav container">
@@ -271,7 +274,7 @@
       <section class="policy-section container">
         <div class="policy-content">
           <h1>Ethioware Privacy Policy</h1>
-          <p><strong>Last updated: July 16, 2026</strong></p>
+          <p><strong>Last updated: November 22, 2026</strong></p>
 
           <p>
             Ethioware ("we," "our," or "us") operates the <strong>ethioware.org</strong> website and is committed to protecting the
@@ -396,7 +399,23 @@
           </ul>
         </div>
       </section>
-    </main>
+    <section aria-labelledby="account-privacy-title" style="max-width:900px;margin:32px auto;padding:24px">
+<h2 id="account-privacy-title">Accounts and service preferences</h2>
+<p>Signing in is optional for reading our public website. We use Clerk to provide secure sign-in. After signing in, you may save your name, verified email, how you would like to join Ethioware, and your service interests. We ask for education stage only for learners and offer optional organization and Telegram details when relevant.</p>
+<p>We store your preferences and follow-up permission in our service records and may synchronize them with our customer relationship management system so the right team can help you. Creating an account does not enroll you in a program, confirm a donation, or subscribe you to marketing. Permission to contact you about selected services is optional and can be withdrawn in Your preferences.</p>
+<p>You can remove your service profile from Your preferences. This requests removal from our CRM; existing program applications and your sign-in account are handled separately. Use your account menu to manage your sign-in account, or contact <a href="mailto:info@ethioware.org">info@ethioware.org</a> for access, correction, deletion, guardian-related questions, or help with a learner’s information.</p>
+<p>We use temporary browser session storage to remember whether you dismissed the sign-in invitation. If offline support is enabled, your browser may keep a public offline help page. We do not put sign-in tokens or submitted form details in this offline cache.</p>
+</section>
+<section id="journal" aria-labelledby="journal-privacy-title" style="max-width:900px;margin:32px auto;padding:24px">
+<h2 id="journal-privacy-title">Ethioware Journal: student verification and research</h2>
+<p>Journal intake stays closed until the editorial team approves the retention settings, guardian process and this journal policy revision (journal-2026-11-22). When intake is enabled, we collect your verified account identity, name, high-school name and a recent transcript to verify enrollment and administer your journal account. Continuing records your consent, this policy revision and the time. Journal onboarding is separate from optional service preferences and marketing permission.</p>
+<p>Provide evidence from the current or most recently completed school term. You may redact grades, addresses, student IDs and unrelated details; keep your name, school and academic term visible. Only staff with journal verification permission can access transcripts. We store them outside the public website, log authorized document access, and exclude them from email, analytics, CRM, manuscript exports and Zenodo deposits.</p>
+<p>Verification transcripts expire no later than 30 days after a decision, with a maximum pending-case lifetime of 90 days. Unattached uploads expire after the approved abandoned-upload period, which is displayed in the workspace before collection begins. Cleanup runs daily. We retain the verification decision, date, consent record and minimum access audit. Contact us to request earlier deletion or correction.</p>
+<p>Drafts, author emails, coauthor confirmations, declarations and editorial correspondence support submission and screening. Coauthors receive private confirmation invitations. Approved title, abstract, author names, public affiliations, declarations, manuscript, selected supplements and license become public on Ethioware and Zenodo. Zenodo registers its DOI and makes the deposit publicly accessible under the chosen license; this scholarly record may be indexed and reused by others.</p>
+<p>You can request removal of your journal account from the author workspace or by contacting <a href="mailto:info@ethioware.org">info@ethioware.org</a>. Account deletion triggers private-record cleanup. Published scholarly records and the minimum editorial audit are handled separately through the journal corrections and withdrawal process, in coordination with Zenodo. Already public records cannot be promised complete erasure from third-party indexes.</p>
+<p>For a student’s or guardian’s access, correction, deletion or consent question, contact <a href="mailto:info@ethioware.org">info@ethioware.org</a> and identify the journal request. Do not send transcripts or identity documents by email. Staff arrange an appropriate identity and guardian verification process before sharing private information. The approved guardian contact is shown before upload when intake opens.</p>
+</section>
+</main>
 
     <footer class="ft">
       <div class="bars">
@@ -524,8 +543,8 @@
       const isLocalStorageAvailable = () => {
         try {
           const test = "test";
-          localStorage.setItem(test, test);
-          localStorage.removeItem(test);
+          Ethioware.local.setItem(test, test);
+          Ethioware.local.removeItem(test);
           return true;
         } catch (e) {
           return false;
@@ -537,7 +556,7 @@
       // Check if dark mode is preferred in system settings or stored locally
       const getPreferredTheme = () => {
         if (storageAvailable) {
-          return localStorage.getItem("selected-theme");
+          return Ethioware.local.getItem("selected-theme");
         }
         return window.matchMedia("(prefers-color-scheme: dark)").matches
           ? darkTheme
@@ -546,7 +565,7 @@
 
       const getPreferredIcon = () => {
         if (storageAvailable) {
-          return localStorage.getItem("selected-icon");
+          return Ethioware.local.getItem("selected-icon");
         }
         return window.matchMedia("(prefers-color-scheme: dark)").matches
           ? iconTheme
@@ -582,11 +601,11 @@
 
         // We save the theme and the current icon
         if (storageAvailable) {
-          localStorage.setItem(
+          Ethioware.local.setItem(
             "selected-theme",
             document.body.classList.contains(darkTheme) ? darkTheme : null
           );
-          localStorage.setItem(
+          Ethioware.local.setItem(
             "selected-icon",
             themeButton.classList.contains(iconTheme) ? iconTheme : "bx-moon"
           );
@@ -600,6 +619,6 @@
         }
       });
     </script>
-  <!-- Chatbot disabled for now: not ready. <script src="/assets/js/chatbot.js" defer></script> -->
+  <!-- Chatbot disabled for now: not ready. <script src="/assets/js/chatbot.js?v=20261024" defer></script> -->
   </body>
 </html>
