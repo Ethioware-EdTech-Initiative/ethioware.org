@@ -17,6 +17,7 @@ define('PUBLIC_CRM_SECRET', '');
 define('APPLY_COHORT', '');
 
 // Journal: apply db/journal.sql and configure storage/jobs before opening intake.
+define('JOURNAL_LOCAL_AUTH_ENABLED', false); // Set after applying db/journal-auth.sql and testing mail.
 define('JOURNAL_READ_ENABLED', false);
 define('JOURNAL_INTAKE_ENABLED', false);
 define('JOURNAL_POLICY_APPROVED', false);

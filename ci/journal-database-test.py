@@ -23,6 +23,7 @@ try:
   expr=','.join('null' if x is None else str(x) if isinstance(x,int) else json.dumps(x) for x in vals)
   (site/'research-scholars/config.php').write_text('<?php function rsp_get_connection(): mysqli { return new mysqli('+expr+'); }')
   sql((root/'db/reliability-auth.sql').read_text()); sql((root/'db/journal.sql').read_text()); sql((root/'db/journal.sql').read_text())
+  sql((root/'db/journal-auth.sql').read_text())
   # Keep endpoint validation, ownership, transactions and all SQL real; fake identity at one boundary.
   p=site/'api/lib/profile.php'; p.write_text(p.read_text().replace('function ew_public_auth():','function original_ew_public_auth():')+'''
 function ew_public_auth(): array {
@@ -42,10 +43,13 @@ function j_staff(mysqli $db,string $permission): array {
   config={**os.environ,'PUBLIC_ALLOWED_ORIGINS':origin,'JOURNAL_READ_ENABLED':'true','JOURNAL_INTAKE_ENABLED':'true','JOURNAL_POLICY_APPROVED':'true','JOURNAL_ABANDONED_DAYS':'7','JOURNAL_GUARDIAN_CONTACT':'info@ethioware.org','JOURNAL_LANGUAGES':'English','JOURNAL_LICENSE':'cc-by-4.0','JOURNAL_PRIVATE_STORAGE':str(storage),'JOURNAL_ZENODO_ENV':'production','JOURNAL_PUBLISH_ENABLED':'true','JOURNAL_ZENODO_PRODUCTION_TOKEN':'synthetic-test-token','ETHIOWARE_SITE_ROOT':str(site)}
   (site/'router.php').write_text("<?php if(str_starts_with($_SERVER['REQUEST_URI'],'/ethioware-journal')) {require __DIR__.'/pages/journal.php'; return true;} return false;")
   log=open(Path(tmp)/'php.log','w+')
-  server=subprocess.Popen(['php','-d','upload_max_filesize=20M','-d','post_max_size=21M','-S','127.0.0.1:'+str(httpport),'-t',str(site),str(site/'router.php')],env=config,stdout=log,stderr=log)
-  def req(path,body=None,user='one',staff='',method=None,content_type=None):
+  mail=Path(tmp)/'mail.txt'
+  command=['php','-d','upload_max_filesize=20M','-d','post_max_size=21M','-d','sendmail_path=/bin/cat > '+str(mail),'-S','127.0.0.1:'+str(httpport),'-t',str(site),str(site/'router.php')]
+  server=subprocess.Popen(command,env=config,stdout=log,stderr=log)
+  def req(path,body=None,user='one',staff='',method=None,content_type=None,cookie=None):
    data=json.dumps(body).encode() if isinstance(body,dict) else body
    h={'Origin':origin,'X-Test-User':user,'X-Test-Staff':staff}
+   if cookie: h['Cookie']=cookie
    if data is not None:h['Content-Type']=content_type or 'application/json'
    r=urllib.request.Request(origin+path,data=data,headers=h,method=method or ('POST' if data is not None else 'GET'))
    try: response=urllib.request.urlopen(r)
@@ -168,6 +172,36 @@ function j_remote(string $method,string $url,string $token,$body=null,?string $f
   maintenance=subprocess.run(['php',str(site/'scripts/journal-maintenance.php')],env=config,capture_output=True,text=True); assert maintenance.returncode==0,maintenance.stderr
   assert not (storage/transcript).exists() and (storage/manuscript).exists()
   print('Journal DB/HTTP tests passed: migration replay, consent, upload validation, private access/audit, grant denial, eligibility, revision conflicts, immutable submissions, revision loop, unique approval, timeout reconciliation without duplicate deposit, public HTML/citations/search, persistent download, deletion and retention cleanup')
+  server.terminate(); server.wait(timeout=5)
+  server=subprocess.Popen(command,env={**config,'JOURNAL_LOCAL_AUTH_ENABLED':'true'},stdout=log,stderr=log)
+  auth_url='/api/journal/auth.php'
+  for _ in range(100):
+   try:
+    if req(auth_url)[0]==200: break
+   except OSError: time.sleep(.05)
+  def signin(email):
+   assert req(auth_url,{'action':'request','email':email})[0]==200
+   code=re.search(r'(?m)^[a-f0-9]{24}$',mail.read_text()).group()
+   status,_,headers=req(auth_url,{'action':'verify','code':code})
+   assert status==200
+   cookie=headers['Set-Cookie']
+   assert all(flag in cookie.lower() for flag in ('secure','httponly','samesite=lax','path=/'))
+   assert req(auth_url,{'action':'verify','code':code})[0]==401
+   return cookie.split(';')[0]
+  assert req('/api/journal/workspace.php')[0]==401
+  first=signin('local-one@example.org')
+  second=signin('local-two@example.org')
+  code,data=post({'action':'save','draft':{'title':'Local author draft'}},cookie=first)
+  assert code==200,data
+  assert post({'action':'save','id':data['id'],'revision':data['revision'],'draft':{}},cookie=second)[0]==404
+  assert len(req('/api/journal/workspace.php',cookie=first)[1]['manuscripts'])==1
+  assert req('/api/journal/workspace.php',cookie=second)[1]['manuscripts']==[]
+  assert req(auth_url,{'action':'signout'},cookie=first)[0]==200
+  assert req('/api/journal/workspace.php',cookie=first)[0]==401
+  assert req('/api/journal/workspace.php',cookie=second,method='DELETE')[0]==200
+  assert req('/api/journal/workspace.php',cookie=second)[0]==401
+  print('Journal email sign-in checks passed: mail capture, one-time codes, cookie settings, draft ownership, logout and account removal')
+
 finally:
  if server:server.terminate();server.wait(timeout=5)
  subprocess.run(args,input=('DROP DATABASE '+name+';').encode(),env=env,check=True)
