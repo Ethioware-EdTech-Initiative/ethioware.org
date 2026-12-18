@@ -5,7 +5,7 @@ ew_config();
 if (($_SERVER['REQUEST_METHOD']??'')!=='POST') { header('Allow: POST'); ew_fail(405,'method','Use POST.'); }
 if (!in_array($_SERVER['HTTP_ORIGIN']??'',ew_origins(),true)) ew_fail(403,'origin','Upload from the Ethioware website.');
 if ((int)($_SERVER['CONTENT_LENGTH']??0)>22020096) ew_fail(413,'too_large','Upload one file of at most 20 MiB.');
-j_intake(); $who=ew_public_auth(); $db=ew_db(); ew_rate_limit($db,'journal-upload',25); $a=j_account($db,$who);
+j_intake(); $who=j_author_auth(); $db=ew_db(); ew_rate_limit($db,'journal-upload',25); $a=j_account($db,$who);
 $kind=$_POST['kind']??'';
 if (!is_string($kind)||!in_array($kind,['transcript','manuscript','supplement'],true)) ew_fail(422,'kind','Choose a file purpose.');
 if ($kind==='transcript' && ($_POST['consent']??'')!=='true') ew_fail(422,'consent','Review the transcript processing notice first.');

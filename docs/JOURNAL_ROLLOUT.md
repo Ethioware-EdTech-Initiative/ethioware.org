@@ -28,7 +28,7 @@ The four existing homepage manuscripts remain pending individual rights/status/i
 
 ## 2. Prepare isolated staging and server paths
 
-Use a separate staging document root, database, private storage, public/staff Clerk test credentials and Zenodo sandbox token. Use synthetic transcripts and manuscripts. Production and staging must never share journal tables or uploaded files.
+Use a separate staging document root, database, private storage, staff Clerk test credentials and Zenodo sandbox token. Use synthetic transcripts and manuscripts. Production and staging must never share journal tables or uploaded files.
 
 Reuse the server variables from [DEPLOY.md](DEPLOY.md), adjusted to the environment being provisioned:
 
@@ -43,7 +43,7 @@ EW_DB_NAME='ACCOUNT_DATABASE'
 EW_DB_CLIENT="$EW_PRIVATE/mysql-client.cnf"
 ```
 
-For staging, set `EW_DOCROOT` to its own domain root and `EW_PRIVATE`/database variables to staging-only values. Use the hosting PHP CLI selected in cPanel, not an assumed system default. The journal requires PHP 8.1+, mysqli/mysqlnd, mbstring, OpenSSL, cURL and fileinfo, plus MySQL 8+ or MariaDB 10.11+ and Apache-compatible `.htaccess` routing.
+For staging, set `EW_DOCROOT` to its own domain root and `EW_PRIVATE`/database variables to staging-only values. Use the hosting PHP CLI selected in cPanel, not an assumed system default. The journal requires PHP 8.1+, mysqli/mysqlnd, mbstring, OpenSSL, cURL and fileinfo, plus MySQL 8+ or MariaDB 10.6+ and Apache-compatible `.htaccess` routing.
 
 **Completion condition:** staging and production resources are separate and each runtime meets the main deployment prerequisites.
 
@@ -116,34 +116,15 @@ The application checks extension, detected MIME type, file size and PDF signatur
 
 **Completion condition:** web PHP and CLI can use the private directory, and permitted/oversized/unsupported uploads behave correctly on staging.
 
-## 5. Configure public accounts and deletion webhooks
+## 5. Configure author sign-in
 
-Merge the relevant settings into the existing server-only `api/config.php`; do not replace an existing configuration file. Define each constant once. Use real values only in the server-managed file:
+1. Apply `db/journal-auth.sql` to the same database after `db/reliability-auth.sql` and `db/journal.sql`. Verify `journal_signin_codes` and `journal_sessions` exist.
+2. Verify PHP mail delivery from `info@ethioware.org` to a test mailbox, and install the maintenance cron from step 8. Configure the exact HTTPS site origin in `PUBLIC_ALLOWED_ORIGINS` if using a staging domain.
+3. Set `JOURNAL_LOCAL_AUTH_ENABLED=true` in the server's `api/config.php`. Check syntax with the hosting PHP binary.
+4. Open **Submit** over HTTPS. Request and enter the emailed code. Verify that a used or expired code fails, a second address cannot see the first account's drafts, and signing out ends the session.
+5. If migrating existing Clerk authors, inventory them before switching providers. Local author accounts use a separate identity namespace. Resolve any existing ownership mapping through a reviewed migration before switching an active journal.
 
-```php
-define('PUBLIC_CLERK_PUBLISHABLE_KEY', 'PUBLIC_INSTANCE_PUBLISHABLE_KEY');
-define('PUBLIC_CLERK_SECRET_KEY', 'PUBLIC_INSTANCE_BACKEND_SECRET');
-define('PUBLIC_CLERK_WEBHOOK_SECRET', 'PUBLIC_ENDPOINT_SIGNING_SECRET');
-define('PUBLIC_ALLOWED_ORIGINS', 'https://ethioware.org,https://www.ethioware.org');
-define('PUBLIC_AUTH_ENABLED', true);
-```
-
-On staging, use its exact HTTPS origin and test credentials. The public instance must support sign-up/sign-in, verified primary email and account recovery. Journal endpoints retrieve verified identity through Clerk’s backend API. `PUBLIC_PROFILE_ENABLED`, marketing prompts and CRM delivery are separate features; journal onboarding does not require enabling them.
-
-Register the environment’s `/api/clerk-webhook.php` endpoint for `user.created`, `user.updated` and `user.deleted`, using that endpoint’s signing secret. Test delivery through Clerk with a synthetic account and confirm successful responses and deduplication. Check account deletion removes/redacts private journal data and schedules file cleanup while leaving public scholarly records intact.
-
-**Keep `PUBLIC_AUTH_ENABLED=true` when pausing journal intake.** The webhook refuses requests while public auth is disabled. Journal feature gates can be off without bypassing installed journal cleanup, but public-auth disablement or webhook delivery failure requires an operator-managed deletion backlog and later replay.
-
-Validate syntax and confirm the public configuration endpoint returns no backend secrets:
-
-```sh
-"$EW_PHP" -l "$EW_DOCROOT/api/config.php"
-curl --silent --show-error https://ethioware.org/api/public-config.php
-```
-
-The publishable key and feature flags in that response are expected to be public. Never print the server configuration itself.
-
-**Completion condition:** public sign-in, verified email, recovery and signed deletion events work in the intended environment.
+Codes expire in 15 minutes. The browser receives a secure session cookie after verification. Authors can sign in again by requesting another code, and can request private account cleanup in the workspace. Restricted reviewer Clerk sign-in and MFA remain required.
 
 ## 6. Configure the journal with writes disabled
 
@@ -339,7 +320,7 @@ TEST_MYSQL_HOST=127.0.0.1 TEST_MYSQL_PORT=3306 TEST_MYSQL_USER=DISPOSABLE_TEST_U
   python3 ci/journal-database-test.py
 ```
 
-Supply any test password through the approved test environment rather than adding it to this command or committing it. The test creates/drops a random database and substitutes identity/Zenodo transport only inside a temporary copy. CI also runs it with MariaDB. This does not replace live Clerk, MFA, actual sandbox API, cPanel or mail acceptance.
+Supply any test password through the approved test environment rather than adding it to this command or committing it. The test creates/drops a random database and substitutes identity/Zenodo transport only inside a temporary copy. CI also runs it with MariaDB. This does not replace live email delivery, staff MFA, actual sandbox API, or cPanel acceptance.
 
 **Completion condition:** all acceptance steps and required CI checks pass; record evidence and any remaining launch blockers.
 
@@ -348,7 +329,7 @@ Supply any test password through the approved test environment rather than addin
 Repeat the provisioning steps against production without copying staging data. Confirm the web deploy and private workers are from the intended release, production backups are restorable, production secrets are configured and no synthetic jobs/recipients are queued.
 
 1. Set `JOURNAL_READ_ENABLED=true` after schema installation. Keep intake/publishing false. Complete the main runbook’s GET-based routing, private-path and certificate checks.
-2. Confirm production public Clerk, restricted Clerk/MFA, named grants, signed webhooks and maintenance scheduling. Keep public auth enabled so deletion events can be processed.
+2. Confirm production author email sign-in, restricted Clerk and MFA, named grants, and maintenance scheduling.
 3. After editorial approval of the wording and operational values, set `JOURNAL_POLICY_APPROVED=true`. Recheck the transcript consent notice, guardian contact, supported languages, expiry and license in the workspace.
 4. Confirm `JOURNAL_ZENODO_ENV='production'`, the production token belongs to the controlled account and pending jobs have the correct environment. Do not change sandbox jobs into production jobs. Keep `JOURNAL_PUBLISH_ENABLED=false` until an actual paper is ready.
 5. After inspecting queued recipients and confirming production mail, set `JOURNAL_NOTIFICATIONS_ENABLED=true`. Confirm the editor can receive notices.
