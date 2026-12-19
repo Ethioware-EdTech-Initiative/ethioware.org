@@ -6,8 +6,9 @@
   const page = document.body.dataset.journalPage;
   const status = $('#j-status');
   const emailAuth = $('#j-email-auth');
+  const adminAuth = $('#j-admin-auth');
   let identityEpoch = 0;
-  let state, selected, revision, saving = Promise.resolve(), autosave, staff;
+  let state, selected, revision, saving = Promise.resolve(), autosave, staff, adminReauth;
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   function say(message, error = false) { if (!status) return; status.textContent = message; status.className = error ? 'j-error' : 'j-notice'; }
   function fail(error) { say(error.message || 'This request could not be completed. Try again.', true); }
@@ -16,8 +17,8 @@
   theme?.addEventListener('click', () => { const dark = document.body.classList.toggle('dark-theme'); theme.setAttribute('aria-pressed', String(dark)); try { localStorage.setItem('selected-theme', dark ? 'dark' : 'light'); } catch (_) { /* Optional preference. */ } });
   async function api(path, body, method = body ? 'POST' : 'GET') {
     const epoch = identityEpoch;
-    const token = page === '/reviewer' ? await staff?.session?.getToken() : await window.EthiowareAuth?.token();
-    if (!token && !emailAuth) throw new Error('Please sign in with a verified email to continue.');
+    const token = page === '/reviewer' ? (adminAuth ? null : await staff?.session?.getToken()) : await window.EthiowareAuth?.token();
+    if (!token && !emailAuth && !adminAuth) throw new Error('Please sign in with a verified email to continue.');
     const headers = token ? {Authorization: 'Bearer ' + token} : {};
     if (body && !(body instanceof FormData)) headers['Content-Type'] = 'application/json';
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), body instanceof FormData ? 90000 : 30000);
@@ -29,7 +30,7 @@
     if (path.startsWith('file.php') && response.ok) return response.blob();
     const data = await response.json();
     if (epoch !== identityEpoch) throw new Error('The signed-in account changed. Reload your workspace.');
-    if (!response.ok) throw new Error(data.message + (data.field_errors ? '\n' + Object.entries(data.field_errors).map(([k, v]) => k + ': ' + v).join('\n') : ''));
+    if (!response.ok) { const e = new Error(data.message + (data.field_errors ? '\n' + Object.entries(data.field_errors).map(([k, v]) => k + ': ' + v).join('\n') : '')); e.code = data.code; throw e; }
     return data;
   }
   async function download(id, isStaff = false) {
@@ -204,7 +205,31 @@
       maintenance.addEventListener('submit', async e => { e.preventDefault(); try { const out = await api('reviewer.php', {id: m.id, ...Object.fromEntries(new FormData(maintenance))}); say(out.message); await queue(name); } catch (e) { fail(e); } }); card.append(maintenance); box.append(card);
     }
   }
-  if (page === '/reviewer') {
+  function bindAdminAuth() {
+    const send = $('#j-admin-send'), verify = $('#j-admin-verify'), totp = $('#j-admin-totp');
+    const show = step => { send.hidden = step !== 'send'; verify.hidden = step !== 'verify'; totp.hidden = step !== 'totp'; adminAuth.hidden = step === 'done'; $('#j-reviewer').hidden = step !== 'done'; };
+    async function enter() {
+      const s = await emailRequest();
+      if (s.admin_verified) { show('done'); await queue('verifications'); }
+      else if (s.signed_in && s.admin) show('totp');
+      else if (s.signed_in) { show('send'); say('This account is not the journal administrator. Sign out, then use the administrator email.', true); }
+      else show('send');
+    }
+    async function submit(event, request, next) {
+      event.preventDefault(); const b = event.submitter || $('button', event.currentTarget); b.disabled = true;
+      try { await emailRequest(request); await next(); } catch (error) { fail(error); } finally { b.disabled = false; }
+    }
+    send.addEventListener('submit', e => submit(e, {action: 'request', email: send.elements.email.value}, () => { show('verify'); say('Check your inbox for a sign-in code. It expires in 15 minutes.'); verify.elements.code.focus(); }));
+    verify.addEventListener('submit', e => submit(e, {action: 'verify', code: verify.elements.code.value.trim()}, async () => { verify.reset(); await enter(); if (!totp.hidden) { say('Enter the code from your authenticator app.'); totp.elements.code.focus(); } }));
+    totp.addEventListener('submit', e => submit(e, {action: 'admin', code: totp.elements.code.value}, async () => { totp.reset(); say('Signed in.'); await enter(); }));
+    $('#j-staff-signout').addEventListener('click', async () => { try { await emailRequest({action: 'signout'}); } finally { location.reload(); } });
+    adminReauth = e => { if (e.code === 'mfa_required' || e.code === 'sign_in') enter().catch(() => {}); };
+    enter().catch(fail);
+  }
+  if (page === '/reviewer' && adminAuth) {
+    bindAdminAuth();
+    for (const b of $$('[data-queue]')) b.addEventListener('click', () => queue(b.dataset.queue).catch(e => { fail(e); adminReauth(e); }));
+  } else if (page === '/reviewer') {
     $('#j-staff-signin').addEventListener('click', async () => { try {
       const r = await fetch('/api/journal/staff-config.php', {cache: 'no-store'}), c = await r.json(); if (!c.enabled) throw new Error('Restricted staff sign-in is not configured.');
       if (!staff) { await script(c.ui_url); const s = el('script'); s.dataset.clerkPublishableKey = c.publishable_key; s.src = c.script_url; s.crossOrigin = 'anonymous'; await new Promise((resolve, reject) => { s.onload = resolve; s.onerror = reject; document.head.append(s); }); staff = window.Clerk; await staff.load({ui: {ClerkUI: window.__internal_ClerkUICtor}}); staff.addListener(async data => { $('#j-reviewer').hidden = !data.user; if (data.user) await queue('verifications').catch(fail); else $('#j-queue').replaceChildren(); }); }

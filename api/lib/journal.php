@@ -16,6 +16,8 @@ function j_account(mysqli $db, array $who): array {
  if ($a['deleted_at']) ew_fail(403,'deleted','This journal account has been removed. Contact info@ethioware.org.'); return $a;
 }
 function j_staff(mysqli $db, string $permission): array {
+ // One administrator holds every journal permission once email code + authenticator code are complete.
+ if (j_admin_enabled()) return j_admin_staff($db);
  require_once __DIR__ . '/../../chatbot/admin/clerk.php';
  $h=$_SERVER['HTTP_AUTHORIZATION']??'';
  if (!preg_match('/^Bearer ([A-Za-z0-9_.-]{1,16000})$/',$h,$m)) ew_fail(401,'sign_in','Sign in with your restricted staff account.');

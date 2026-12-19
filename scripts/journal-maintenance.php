@@ -6,6 +6,7 @@ try {
  if (ew_enabled('JOURNAL_LOCAL_AUTH_ENABLED')) {
   ew_stmt($db,'DELETE FROM journal_signin_codes WHERE expires_at<=NOW()');
   ew_stmt($db,'DELETE FROM journal_sessions WHERE expires_at<=NOW()');
+  if (j_admin_enabled()) ew_stmt($db,'DELETE FROM journal_admin_sessions WHERE expires_at<=NOW()');
  }
  foreach (j_all($db,'SELECT id FROM journal_files WHERE expires_at<=NOW() AND removed_at IS NULL LIMIT 100') as $f) {
   $path=j_file_path($f['id']); if (is_file($path)&&!unlink($path)) continue;
