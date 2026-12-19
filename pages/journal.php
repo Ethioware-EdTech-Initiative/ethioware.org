@@ -58,7 +58,13 @@ $page=max(1,min(100000,(int)($_GET['page']??1))); $db=j_public_db(); $results=$d
 <?php else: ?>
 <p class="j-eyebrow"><?=$route==='/reviewer'?'Restricted staff access':'Your research journey'?></p><h1><?=j_h($title)?></h1>
 <div id="j-status" role="status" tabindex="-1"></div>
-<?php if ($route==='/reviewer'): ?><p>Sign in with your restricted staff identity. Journal grants and multi-factor authentication are required.</p><button id="j-staff-signin" class="j-button" type="button">Staff sign in</button><div id="j-reviewer" hidden><div class="j-actions"><button type="button" data-queue="verifications">Student verification</button><button type="button" data-queue="manuscripts">Manuscript review</button><button type="button" id="j-staff-signout">Sign out</button></div><div id="j-queue"></div></div>
+<?php if ($route==='/reviewer'): ?><?php if (j_admin_enabled()): ?><p>Sign in with the journal administrator email, then enter the code from your authenticator app.</p>
+<section class="j-panel" id="j-admin-auth">
+ <h2>Administrator sign-in</h2>
+ <form id="j-admin-send"><label>Administrator email<input type="email" name="email" maxlength="190" autocomplete="email" required></label><button class="j-button" type="submit">Email me a code</button></form>
+ <form id="j-admin-verify" hidden><label>Email sign-in code<input name="code" maxlength="24" autocomplete="one-time-code" required></label><button class="j-button" type="submit">Continue</button></form>
+ <form id="j-admin-totp" hidden><label>Authenticator code<input name="code" maxlength="7" inputmode="numeric" pattern="[0-9 ]{6,7}" autocomplete="one-time-code" required></label><button class="j-button" type="submit">Open editorial workspace</button></form>
+</section><?php else: ?><p>Sign in with your restricted staff identity. Journal grants and multi-factor authentication are required.</p><button id="j-staff-signin" class="j-button" type="button">Staff sign in</button><?php endif; ?><div id="j-reviewer" hidden><div class="j-actions"><button type="button" data-queue="verifications">Student verification</button><button type="button" data-queue="manuscripts">Manuscript review</button><button type="button" id="j-staff-signout">Sign out</button></div><div id="j-queue"></div></div>
 <?php else: ?><p>Sign in with a verified email to save a draft, verify your enrollment, and follow editorial decisions. Journal onboarding is separate from general service preferences.</p><?php if (ew_enabled('JOURNAL_LOCAL_AUTH_ENABLED')): ?>
 <section class="j-panel" id="j-email-auth">
  <h2>Sign in with email</h2>
