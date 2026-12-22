@@ -25,3 +25,10 @@ id_rsa*
 !/chatbot/knowledge/40-partnerships.md
 !/chatbot/knowledge/50-research-scholars.md
 !/chatbot/knowledge/90-faq.md
+
+# LMS. The config.php rule above also matches Config.php on case-insensitive disks.
+!/lms/app/lib/Config.php
+# Written by the deploy job; points index.php at the app folder on the server.
+lms/public/app-root.php
+lms/storage/*
+!lms/storage/.gitkeep

@@ -42,7 +42,7 @@ To take it down, set `CHATBOT_ENABLED` to `false`. Browsers that already have th
 
 ## Switch on the LMS assistant
 
-It is on as soon as the LMS is deployed, for signed-in learners. No migration is needed. `LMS_ASSISTANT_ENABLED` set to `false` hides it. `LMS_GEMINI_API_KEY` adds Gemini, under the same conditions as above.
+It is on as soon as the LMS is deployed, for signed-in learners. The assistant adds no tables of its own, but it ships with the rest of the current LMS code: a database created from an earlier `lms/db/schema.sql` must be upgraded by hand first, because `migrate` skips it ([LMS deploy notes](../lms/docs/DEPLOY.md), section 7). `LMS_ASSISTANT_ENABLED` set to `false` hides it. `LMS_GEMINI_API_KEY` adds Gemini, under the same conditions as above.
 
 ## Keep the answers right
 

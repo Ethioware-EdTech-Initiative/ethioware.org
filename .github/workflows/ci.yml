@@ -120,6 +120,8 @@ jobs:
         run: php ci/chatbot-content-test.php
       - name: Reviewed knowledge publication boundary
         run: python3 ci/chatbot-knowledge-check.py
+      - name: Website and LMS answer matchers are identical
+        run: python3 ci/answer-matcher-drift.py
 
   journal-database:
     name: Journal database and recovery tests
@@ -152,6 +154,51 @@ jobs:
           TEST_MYSQL_PORT: "3306"
           TEST_MYSQL_USER: root
         run: python3 ci/journal-database-test.py
+
+  lms:
+    name: LMS (lms.ethioware.org) tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PHP extensions the LMS needs
+        run: sudo apt-get update && sudo apt-get install -y php-cli php-sqlite3 php-mysql php-mbstring php-curl php-gd
+      - name: PHP syntax
+        run: |
+          set -e
+          for f in $(find lms -name '*.php'); do php -l "$f" >/dev/null; done
+      - name: Seed JSON is valid
+        run: |
+          for f in lms/db/seed/*.json; do python3 -m json.tool "$f" >/dev/null || { echo "::error::$f is not valid JSON"; exit 1; }; done
+      - name: LMS tests (calendar, cohorts, extensions, Clerk, HTTP flows)
+        run: php lms/tests/run.php
+      - name: Clerk rules match the main site
+        run: python3 ci/lms-clerk-drift.py
+
+  lms-mariadb:
+    name: LMS tests on MariaDB
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "yes"
+          MARIADB_DATABASE: lms_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PHP extensions
+        run: sudo apt-get update && sudo apt-get install -y php-cli php-sqlite3 php-mysql php-mbstring php-curl php-gd
+      - name: Run the LMS tests against MariaDB
+        env:
+          TEST_DB: mysql
+          TEST_MYSQL_HOST: 127.0.0.1
+          TEST_MYSQL_DB: lms_test
+          TEST_MYSQL_USER: root
+        run: php lms/tests/run.php
 
   guard:
     name: Repo hygiene & secret guard
@@ -213,3 +260,57 @@ jobs:
             --exclude-from=.deployignore \
             -e "ssh -i ~/.ssh/id_deploy -p ${{ secrets.CPANEL_SSH_PORT }} -o StrictHostKeyChecking=accept-new" \
             ./ "${{ secrets.CPANEL_SSH_USER }}@${{ secrets.CPANEL_SSH_HOST }}:${{ secrets.CPANEL_DEPLOY_PATH }}/"
+
+  deploy-lms:
+    name: Deploy LMS to cPanel (rsync over SSH)
+    runs-on: ubuntu-latest
+    needs:
+      [html-primary, links-offline, js-syntax, cert-routes, assets, php-syntax, journal-database, guard, lms, lms-mariadb]
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    concurrency:
+      group: deploy-lms
+      cancel-in-progress: false
+    env:
+      LMS_DOCROOT: ${{ secrets.LMS_DOCROOT }}
+      LMS_APP_ROOT: ${{ secrets.LMS_APP_ROOT }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the LMS targets are configured
+        id: cfg
+        run: |
+          if [ -z "$LMS_DOCROOT" ] && [ -z "$LMS_APP_ROOT" ]; then
+            echo "::notice::LMS document and app roots are not configured; skipping the LMS deploy."
+            echo "go=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          for v in "$LMS_DOCROOT" "$LMS_APP_ROOT"; do
+            printf '%s' "$v" | grep -Eq '^/[A-Za-z0-9_./-]+$' || { echo "::error::LMS target paths must be absolute and use only letters, digits and _ . / -"; exit 1; }
+          done
+          echo "go=yes" >> "$GITHUB_OUTPUT"
+      - name: Configure SSH key
+        if: steps.cfg.outputs.go == 'yes'
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.CPANEL_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+      - name: Deploy with rsync
+        # No --delete: config.php, storage and anything else only on the server is preserved.
+        # The app folder is never inside the docroot, so only lms/public is web-reachable.
+        # Migrations and seeding are run by an operator (php cron/run.php migrate) after a deploy that changes db/.
+        if: steps.cfg.outputs.go == 'yes'
+        run: |
+          set -e
+          SSH="ssh -i ~/.ssh/id_deploy -p ${{ secrets.CPANEL_SSH_PORT }} -o StrictHostKeyChecking=accept-new"
+          DEST="${{ secrets.CPANEL_SSH_USER }}@${{ secrets.CPANEL_SSH_HOST }}"
+          OPTS=(-rltz --checksum --chmod=D755,F644 --exclude=.gitkeep)
+          printf '<?php return %s;\n' "'$LMS_APP_ROOT'" > "$RUNNER_TEMP/app-root.php"
+          # cPanel writes its PHP ini block into the live .htaccess. Carry it over, or the upload would drop it.
+          # A failed read stops the job before anything is replaced.
+          block=$($SSH "$DEST" "if [ -f '$LMS_DOCROOT/.htaccess' ]; then sed -n '/^# BEGIN cPanel-generated/,/^# END cPanel-generated/p' '$LMS_DOCROOT/.htaccess'; fi")
+          { cat lms/public/.htaccess; if [ -n "$block" ]; then printf '\n%s\n' "$block"; fi; } > "$RUNNER_TEMP/htaccess"
+          rsync "${OPTS[@]}" -e "$SSH" lms/app lms/cron lms/db "$DEST:$LMS_APP_ROOT/"
+          rsync "${OPTS[@]}" -e "$SSH" "$RUNNER_TEMP/htaccess" "$DEST:$LMS_DOCROOT/.htaccess"
+          rsync "${OPTS[@]}" -e "$SSH" "$RUNNER_TEMP/app-root.php" "$DEST:$LMS_DOCROOT/app-root.php"
+          rsync "${OPTS[@]}" --exclude=/.htaccess -e "$SSH" lms/public/ "$DEST:$LMS_DOCROOT/"
