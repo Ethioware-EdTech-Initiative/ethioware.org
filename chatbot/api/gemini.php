@@ -16,39 +16,32 @@ const CHATBOT_GEMINI_RESPONSE_SCHEMA = [
             'Software Engineering Basics', 'Engineering Basics', 'Law Basics',
             'Medicine Basics', 'Research Scholars Program', 'Unsure', '',
         ]],
-        'contact' => ['type' => 'OBJECT', 'properties' => [
-            'name' => ['type' => 'STRING'],
-            'email' => ['type' => 'STRING'],
-            'phone' => ['type' => 'STRING'],
-            'organization' => ['type' => 'STRING'],
-        ]],
-        'action' => ['type' => 'STRING', 'enum' => ['none', 'refer_apply', 'request_gate']],
+        'action' => ['type' => 'STRING', 'enum' => ['none', 'refer_apply', 'request_gate', 'handoff']],
     ],
     'required' => ['reply', 'intent', 'action'],
 ];
 
-// Budget for the JSON envelope + up to 3 short paragraphs of reply. Was 512,
-// which a thinking model could exhaust before writing any reply at all.
-const CHATBOT_GEMINI_MAX_OUTPUT_TOKENS = 800;
+// Used when chatbot/config.php does not name a model. gemini-2.5-flash was
+// retired on 2026-12-01; the Flash-Lite models think minimally by default.
+const CHATBOT_GEMINI_DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const CHATBOT_GEMINI_DEFAULT_FALLBACK = 'gemini-3.1-flash-lite';
+
+// An upper limit, not a target: replies are at most 3 short paragraphs, but
+// any thinking the model does is counted against this too.
+const CHATBOT_GEMINI_MAX_OUTPUT_TOKENS = 2048;
 
 // Worst case a visitor waits is primary + fallback, so keep both tight.
 const CHATBOT_GEMINI_TIMEOUT = 15;
 const CHATBOT_GEMINI_FALLBACK_TIMEOUT = 10;
 
 /**
- * generationConfig for one call.
- *
- * Gemini 2.5 Flash reasons before answering by default, and those thinking
- * tokens are billed against maxOutputTokens. For grounded answers off a small
- * FAQ that buys nothing measurable, while costing seconds of latency on every
- * turn — and a long think can eat the whole budget and return truncated JSON,
- * which the visitor sees as "I'm briefly unavailable". So thinking is switched
- * off here. Override with CHATBOT_GEMINI_THINKING_BUDGET in chatbot/config.php
- * (2.5 Pro cannot disable thinking, so it is left alone).
+ * generationConfig for one call. Thinking is left at the model's default,
+ * which is minimal on Flash-Lite 3.x, and switched off on 2.5 Flash models.
+ * Override with CHATBOT_GEMINI_THINKING_BUDGET in chatbot/config.php.
  */
 function chatbot_gemini_generation_config(string $model): array {
     $config = [
-        'temperature' => 0.4,
+        'temperature' => 0.2,
         'maxOutputTokens' => CHATBOT_GEMINI_MAX_OUTPUT_TOKENS,
         'responseMimeType' => 'application/json',
         'responseSchema' => CHATBOT_GEMINI_RESPONSE_SCHEMA,
@@ -101,7 +94,9 @@ function chatbot_gemini_request(string $model, string $systemPrompt, array $hist
         'generationConfig' => chatbot_gemini_generation_config($model),
     ];
 
-    $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent';
+    // The base address is only ever changed by the tests, which run a local stand-in.
+    $url = chatbot_setting('CHATBOT_GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta')
+        . '/models/' . rawurlencode($model) . ':generateContent';
 
     $ch = curl_init($url);
     curl_setopt_array($ch, [
@@ -118,18 +113,21 @@ function chatbot_gemini_request(string $model, string $systemPrompt, array $hist
     $body = curl_exec($ch);
     $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $curlError = curl_error($ch);
-    curl_close($ch);
+    unset($ch);
 
     if ($body === false || $curlError) {
         return ['ok' => false, 'data' => null, 'http_code' => 0, 'error' => $curlError ?: 'curl failed'];
     }
     if ($httpCode < 200 || $httpCode >= 300) {
-        error_log("chatbot: Gemini ($model) HTTP $httpCode: " . substr($body, 0, 500));
+        error_log("chatbot: Gemini ($model) HTTP $httpCode: " . '[response redacted]');
         return ['ok' => false, 'data' => null, 'http_code' => $httpCode, 'error' => "HTTP $httpCode"];
     }
 
     $decoded = json_decode($body, true);
-    $rawText = $decoded['candidates'][0]['content']['parts'][0]['text'] ?? null;
+    $rawText = null;
+    foreach ($decoded['candidates'][0]['content']['parts'] ?? [] as $part) {
+        if (isset($part['text']) && empty($part['thought'])) $rawText .= $part['text'];
+    }
 
     // finishReason / blockReason turn "it just didn't work" into something the
     // error log can actually be searched for. MAX_TOKENS in particular means
@@ -139,7 +137,7 @@ function chatbot_gemini_request(string $model, string $systemPrompt, array $hist
 
     if ($rawText === null) {
         $why = $blockReason ? "blocked ($blockReason)" : ($finishReason ? "finishReason $finishReason" : 'no reason given');
-        error_log("chatbot: Gemini ($model) returned no text — $why: " . substr($body, 0, 500));
+        error_log("chatbot: Gemini ($model) returned no text — $why: " . '[response redacted]');
         return ['ok' => false, 'data' => null, 'http_code' => $httpCode, 'error' => 'no candidate text'];
     }
 
@@ -158,7 +156,7 @@ function chatbot_gemini_request(string $model, string $systemPrompt, array $hist
     }
 
     error_log("chatbot: Gemini ($model) structured output did not parse (finishReason "
-        . ($finishReason ?? 'none') . '): ' . substr($rawText, 0, 500));
+        . ($finishReason ?? 'none') . '): ' . '[response redacted]');
     return ['ok' => false, 'data' => null, 'http_code' => $httpCode, 'error' => 'malformed structured output'];
 }
 
@@ -169,21 +167,24 @@ function chatbot_gemini_request(string $model, string $systemPrompt, array $hist
  *
  * A safety block or a 4xx other than 429 is not retried — the same request
  * would fail the same way, and the visitor would just wait twice as long.
+ *
+ * @param callable():bool $mayCall asked before every request, so retries count against the daily limit too
  */
-function chatbot_call_gemini(string $systemPrompt, array $history, string $userMessage): ?array {
-    $result = chatbot_gemini_request(GEMINI_MODEL, $systemPrompt, $history, $userMessage);
+function chatbot_call_gemini(string $systemPrompt, array $history, string $userMessage, callable $mayCall): ?array {
+    if (!$mayCall()) return null;
+    $result = chatbot_gemini_request(chatbot_setting('GEMINI_MODEL', CHATBOT_GEMINI_DEFAULT_MODEL), $systemPrompt, $history, $userMessage);
     if ($result['ok']) {
         return $result['data'];
     }
 
     $transport = $result['http_code'] === 429 || $result['http_code'] >= 500 || $result['http_code'] === 0;
     $badGeneration = $result['error'] === 'malformed structured output';
-    if (!$transport && !$badGeneration) {
+    if ((!$transport && !$badGeneration) || !$mayCall()) {
         return null;
     }
 
     $retry = chatbot_gemini_request(
-        GEMINI_FALLBACK_MODEL, $systemPrompt, $history, $userMessage,
+        chatbot_setting('GEMINI_FALLBACK_MODEL', CHATBOT_GEMINI_DEFAULT_FALLBACK), $systemPrompt, $history, $userMessage,
         CHATBOT_GEMINI_FALLBACK_TIMEOUT
     );
     return $retry['ok'] ? $retry['data'] : null;

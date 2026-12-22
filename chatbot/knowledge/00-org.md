@@ -15,16 +15,17 @@ Professionals share their career paths, setbacks, working lives, and recommended
 
 ## Learning platforms
 
-Jiret LMS at https://ethioware.jiret.site hosts videos, quizzes, and enrollment. Khan Academy supports the pre-training curriculum. Telegram is used for announcements and reminders; Ethioware email is the formal channel.
+Pre-trainings run on Ethioware Learning at https://lms.ethioware.org: weekly plan, expert videos, quizzes, cohort chat, catch-up sessions, scores, certificates, and private help requests. It replaces the earlier Jiret platform and the cohort Telegram groups for pre-trainings. Learners sign in with their Ethioware account. Khan Academy supports the pre-training curriculum. The public Telegram channel carries general announcements; Ethioware email is the formal channel.
 
 ## Contact and navigation
 
 - General questions and human support: info@ethioware.org
 - Parent inquiries: parents@ethioware.org
 - Pre-training applications: /apply
+- Enrolled pre-training learners: https://lms.ethioware.org (use Help there for private questions to the team)
 - Research Scholars information and interest signup: /research-scholars
 - Mentoring and sponsorship inquiries: /support
 - Accepted learners' payment instructions: /pay
 - Privacy information: /privacy
 
-Never ask for passwords, bank details, receipts, transaction identifiers, or another learner's personal information in chat. Send account-specific issues to the coordinator or info@ethioware.org.
+Never ask for passwords, bank details, receipts, transaction identifiers, or another learner's personal information in chat. Enrolled learners send account-specific issues through Help on https://lms.ethioware.org; anyone else can email info@ethioware.org.

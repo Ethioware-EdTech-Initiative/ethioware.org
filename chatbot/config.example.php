@@ -12,20 +12,33 @@
 
 // ---- EDIT THESE VALUES ----
 
-// Gemini API key (free tier). Required.
+// The switch. While this is false the chat button does not appear anywhere on
+// the site and the endpoint refuses messages. Set it to true to go live, and
+// back to false to take the chatbot down without a deploy.
+define('CHATBOT_ENABLED', false);
+
+// New leads and unanswered questions are emailed here.
+define('CHATBOT_LEAD_EMAIL', 'admin@ethioware.org');
+
+// Gemini answers only what the reviewed answers (chatbot/api/answers.php) do
+// not cover. Leave the key as REPLACE_ME to run on reviewed answers alone.
+//
+// Google's terms do not allow the API in a service that is directed at, or
+// likely to be used by, people under 18, and require a paid plan if visitors
+// from the EEA, Switzerland or the UK can use it. Add a key only when both
+// are settled. See docs/chatbot-go-live.md.
 define('GEMINI_API_KEY', 'REPLACE_ME');
+define('CHATBOT_AI_ENABLED', true);
 
-// Primary + fallback model. Config-only switch — no code change needed to
-// change models. See CHATBOT_SPEC.md §4.1.
-define('GEMINI_MODEL', 'gemini-2.5-flash');
-define('GEMINI_FALLBACK_MODEL', 'gemini-2.5-flash-lite');
+// Primary and fallback model. gemini-2.5-flash was retired on 2026-12-01;
+// gemini-3.1-flash-lite is due to be shut down on 2027-05-07.
+define('GEMINI_MODEL', 'gemini-3.5-flash-lite');
+define('GEMINI_FALLBACK_MODEL', 'gemini-3.1-flash-lite');
 
-// Optional. Gemini 2.5 Flash reasons before answering by default, and those
-// thinking tokens are billed against the reply's output budget — which costs
-// seconds per turn and can leave no room for the answer itself. The code
-// disables thinking on 2.5 Flash models for that reason. Uncomment to override
-// (a positive number re-enables it; 2.5 Pro cannot disable thinking at all).
-// define('CHATBOT_GEMINI_THINKING_BUDGET', 0);
+// Model calls per day, for the whole site and per network address. Retries
+// count. Once used up, the chatbot continues on reviewed answers.
+define('CHATBOT_AI_DAILY_CAP', 200);
+define('CHATBOT_AI_DAILY_CAP_PER_IP', 60);
 
 // ---- Admin dashboard sign-in ----
 //
