@@ -31,6 +31,9 @@
 # --- DB schema is import-once, not web content ---
 /db/
 
+# --- lms.ethioware.org deploys separately to its own docroot (lms/docs/DEPLOY.md) ---
+/lms/
+
 # Only reviewed knowledge is published, including when rsync runs locally.
 # Keep this list aligned with CHATBOT_KNOWLEDGE_FILES in api/prompt.php.
 + /chatbot/knowledge/.htaccess

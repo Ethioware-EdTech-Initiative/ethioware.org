@@ -1,0 +1,258 @@
+{
+  "_about": "Certificate of Completion templates, version 2026-12. The layout, code format and design follow the certificates issued for the Jun 22 – Aug 08, 2026 cohort (LB0408261 … SEB0408264); the WORDING was corrected on 5 Dec 2026 at the Education Lead's request (see 'wording_changes'). Dates and the week count are tokens. The renderer (plan §11.4) draws these onto the 2000x1414 canvas described in 'layout'. Artwork files (background, corner bands, logo, seal with signature, ornament dividers, per-track logo strips, fonts) will be supplied by the Education Lead and uploaded in Staff > Certificates; they are not stored in Git, and until they are uploaded the renderer uses plain placeholders so the pipeline can be tested end to end.",
+  "version": "2026-12",
+  "code_format": {
+    "pattern": "{prefix}{DD}{MM}{YY}{seq}",
+    "examples": [
+      "EB0107251 = Engineering, issued 01 Jul 2025, #1",
+      "SEB0408264 = Software Engineering, issued 04 Aug 2026, #4"
+    ],
+    "seq": "1..n per prefix and issue date, assigned in final-rank order (alphabetical when ranks tie)",
+    "public_url": "https://ethioware.org/{code}",
+    "issue_date_rule": "issued_on = the day the Education Lead approves the batch, and never earlier than training_end"
+  },
+  "date_tokens": {
+    "start_en": "Mon DD with the year appended only if it differs from the end year, e.g. 'Jun 22' or 'Dec 14, 2026'",
+    "end_en": "Mon DD, YYYY with a two-digit day, e.g. 'Aug 08, 2026'",
+    "start_fr": "D mois, year only if it differs, e.g. '22 juin' or '14 décembre 2026'",
+    "end_fr": "D mois YYYY, e.g. '8 août 2026'",
+    "default_training_end": "Saturday of Week 7 (Jun 22 → Aug 08 = seven weeks); the Education Lead can change it per cohort, and the week count follows",
+    "weeks": "{{weeks_en}} / {{weeks_fr}} = whole weeks from the Week 1 Monday to the training end, spelled out: seven / sept, eight / huit"
+  },
+  "shared_text": {
+    "tid_label": "TID: {{code}}",
+    "badge": "BOARD-LED CSO",
+    "title": "CERTIFICATE OF COMPLETION",
+    "awarded_to": "AWARDED TO",
+    "from_line": "from {{from_label}} at",
+    "url_line": "https://ethioware.org/{{code}}",
+    "footer_left": [
+      "DEPARTMENT OF EDUCATION",
+      "ETHIOWARE EDTECH INITIATIVE"
+    ],
+    "footer_right": "doe@ethioware.org"
+  },
+  "tracks": {
+    "law": {
+      "prefix": "LB",
+      "from_label": "Lawyers",
+      "body_en": "This Certificate is awarded to the recipient who completed a {{weeks_en}}-week Training in Law Basics from {{start_en}} to {{end_en}}. The training included sessions with Law professionals in legal research, civil law, international relations, business law, and human rights law. Through self-management and diligent performance in AP® U.S. Government and Politics, the certificate holder has demonstrated professionalism and readiness to pursue the study of law at the undergraduate level.",
+      "body_fr": "Ce certificat est décerné à la personne ayant suivi une formation de {{weeks_fr}} semaines sur les bases du droit, du {{start_fr}} au {{end_fr}}. Cette formation comprenait des séances avec des professionnels du droit dans les domaines de la recherche juridique, du droit civil, des relations internationales, du droit des affaires et des droits de l'homme. Grâce à son autonomie et à son assiduité dans le cours AP® U.S. Government and Politics (Gouvernement et politique des États-Unis), la personne titulaire du certificat a fait preuve de professionnalisme et démontré sa préparation à entreprendre des études de droit au niveau du premier cycle universitaire.",
+      "logo_strip": "affiliations-law.png"
+    },
+    "medicine": {
+      "prefix": "MB",
+      "from_label": "MDs",
+      "body_en": "This Certificate is awarded to the recipient who completed a {{weeks_en}}-week Training in Medicine Basics from {{start_en}} to {{end_en}}. The training included sessions with medical professionals from various fields. Through self-management and diligent performance in AP® Biology and AP® Chemistry, the certificate holder has demonstrated professionalism and readiness to pursue medical studies at the undergraduate level.",
+      "body_fr": "Ce certificat est décerné à la personne ayant suivi une formation de {{weeks_fr}} semaines sur les bases de la médecine, du {{start_fr}} au {{end_fr}}. Cette formation comprenait des séances avec des professionnels de la santé issus de divers domaines. Grâce à son sens de l'organisation et à son assiduité dans les cours AP® de biologie et de chimie, la personne titulaire du certificat a fait preuve de professionnalisme et démontré sa préparation à poursuivre des études de médecine au niveau du premier cycle universitaire.",
+      "logo_strip": "affiliations-medicine.png"
+    },
+    "engineering": {
+      "prefix": "EB",
+      "from_label": "Engineers",
+      "body_en": "This Certificate is awarded to the recipient who completed a {{weeks_en}}-week Training in Engineering Basics from {{start_en}} to {{end_en}}. The training included sessions with engineering professionals from various fields. Through self-management and diligent performance in AP® Calculus AB, Introduction to Python, Electrical Engineering and Robotics, the certificate holder has demonstrated professionalism and readiness to pursue STEM fields at the undergraduate level.",
+      "body_fr": "Ce certificat est décerné à la personne ayant suivi une formation de {{weeks_fr}} semaines sur les bases de l'ingénierie, du {{start_fr}} au {{end_fr}}. Cette formation comprenait des séances avec des professionnels de l'ingénierie issus de divers domaines. Grâce à son sens de l'organisation et à son assiduité dans les cours de calcul différentiel et intégral AP® (AB), d'introduction à Python, d'ingénierie électrique et de robotique, la personne titulaire du certificat a fait preuve de professionnalisme et démontré sa préparation à poursuivre des études dans les domaines des sciences, de la technologie, de l'ingénierie et des mathématiques (STEM) au niveau du premier cycle universitaire.",
+      "logo_strip": "affiliations-engineering.png"
+    },
+    "software": {
+      "prefix": "SEB",
+      "from_label": "Software Engineers",
+      "body_en": "This Certificate is awarded to the recipient who completed a {{weeks_en}}-week Training in Software Engineering Basics from {{start_en}} to {{end_en}}. The training included sessions with software engineering professionals from various fields. Through self-management and diligent performance in AP® Computer Science Principles, Python and Web Development, the certificate holder has demonstrated professionalism and readiness to pursue software engineering and technology fields at the undergraduate level.",
+      "body_fr": "Ce certificat est décerné à la personne ayant suivi une formation de {{weeks_fr}} semaines sur les bases du génie logiciel, du {{start_fr}} au {{end_fr}}. Cette formation comprenait des séances avec des professionnels du génie logiciel issus de divers domaines. Grâce à son sens de l'organisation et à son assiduité dans les cours AP® Principes de l'informatique, Python et développement Web, la personne titulaire du certificat a fait preuve de professionnalisme et démontré sa préparation à poursuivre des études en génie logiciel et dans les domaines technologiques au niveau du premier cycle universitaire.",
+      "logo_strip": "affiliations-software.png"
+    }
+  },
+  "layout": {
+    "_note": "Pixel boxes on a 2000x1414 canvas, measured from the issued certificates. Fine-tune in Phase 4 by overlaying a render on a supplied sample at 50% opacity once the artwork arrives.",
+    "canvas": {
+      "w": 2000,
+      "h": 1414,
+      "background": "paper-texture.png",
+      "overlay": "corner-bands.png"
+    },
+    "tid": {
+      "x": 45,
+      "y": 14,
+      "w": 600,
+      "h": 48,
+      "font": "Poppins-Bold",
+      "size": 32,
+      "color": "#FFFFFF",
+      "align": "left"
+    },
+    "logo": {
+      "x": 40,
+      "y": 110,
+      "w": 180,
+      "h": 180,
+      "file": "ethioware-logo.png"
+    },
+    "badge": {
+      "x": 44,
+      "y": 298,
+      "w": 220,
+      "h": 34,
+      "font": "Poppins-Bold",
+      "size": 24,
+      "color": "#2B3A7A"
+    },
+    "title": {
+      "x": 300,
+      "y": 140,
+      "w": 1480,
+      "h": 110,
+      "font": "PlayfairDisplay-Bold",
+      "size": 92,
+      "color": "#111111",
+      "align": "center"
+    },
+    "awarded_to": {
+      "x": 700,
+      "y": 278,
+      "w": 550,
+      "h": 48,
+      "font": "PlayfairDisplay-Bold",
+      "size": 38,
+      "color": "#111111",
+      "align": "center"
+    },
+    "divider_top": {
+      "x": 448,
+      "y": 338,
+      "w": 1052,
+      "h": 34,
+      "file": "ornament-divider.png"
+    },
+    "divider_bottom": {
+      "x": 448,
+      "y": 497,
+      "w": 1052,
+      "h": 34,
+      "file": "ornament-divider.png"
+    },
+    "name": {
+      "x": 470,
+      "y": 370,
+      "w": 1010,
+      "h": 140,
+      "font": "Script (confirm from Canva source)",
+      "size_max": 120,
+      "size_min": 72,
+      "color": "#2B3A7A",
+      "align": "center",
+      "shrink_to_fit": true
+    },
+    "body_en": {
+      "x": 207,
+      "y": 570,
+      "w": 745,
+      "h": 410,
+      "font": "PlayfairDisplay-Regular",
+      "size_max": 33,
+      "size_min": 26,
+      "line_height": 1.13,
+      "color": "#222222",
+      "align": "justify"
+    },
+    "rule": {
+      "x": 975,
+      "y": 568,
+      "w": 7,
+      "h": 404,
+      "color": "#2B3A7A"
+    },
+    "body_fr": {
+      "x": 1005,
+      "y": 565,
+      "w": 905,
+      "h": 425,
+      "font": "PlayfairDisplay-Regular",
+      "size_max": 33,
+      "size_min": 26,
+      "line_height": 1.07,
+      "color": "#222222",
+      "align": "justify"
+    },
+    "seal": {
+      "x": 350,
+      "y": 980,
+      "w": 380,
+      "h": 345,
+      "file": "seal-with-signature.png",
+      "private": true
+    },
+    "qr": {
+      "x": 862,
+      "y": 1058,
+      "w": 245,
+      "h": 245,
+      "fg": "#1E5AA8",
+      "bg": "#FFFFFF",
+      "quiet_zone": 2,
+      "content": "https://ethioware.org/{{code}}",
+      "_note": "Generated by the vendored QR encoder at render time (ECC level M), never uploaded as an image; the same module serves GET /verify/{code}.png for staff who need the QR on its own."
+    },
+    "url": {
+      "x": 760,
+      "y": 1308,
+      "w": 450,
+      "h": 34,
+      "font": "Poppins-Regular",
+      "size": 26,
+      "color": "#2B3A7A",
+      "underline": true,
+      "align": "center"
+    },
+    "from_line": {
+      "x": 1200,
+      "y": 975,
+      "w": 760,
+      "h": 70,
+      "font_from": "PlayfairDisplay-Italic",
+      "font_rest": "PlayfairDisplay-Regular",
+      "size": 54,
+      "color": "#2B3A7A",
+      "align": "right"
+    },
+    "logo_strip": {
+      "x": 1200,
+      "y": 1040,
+      "w": 790,
+      "h": 300
+    },
+    "footer_left": {
+      "x": 300,
+      "y": 1350,
+      "w": 480,
+      "h": 64,
+      "font": "Poppins-Bold",
+      "size": 30,
+      "color": "#FFFFFF",
+      "align": "center"
+    },
+    "footer_right": {
+      "x": 1620,
+      "y": 1360,
+      "w": 355,
+      "h": 40,
+      "font": "Poppins-Bold",
+      "size": 30,
+      "color": "#FFFFFF",
+      "align": "right"
+    }
+  },
+  "wording_changes": [
+    "Removed 'anecdotal training from … professionals' everywhere; now 'The training included sessions with … professionals'.",
+    "Engineering: removed AP® Physics (not in the syllabus); courses now match the syllabus: AP® Calculus AB, Introduction to Python, Electrical Engineering and Robotics.",
+    "Software: 'from Engineering professionals' → 'software engineering professionals'; 'AP® CS, Python, Web and computer programming' → 'AP® Computer Science Principles, Python and Web Development'.",
+    "Law: fixed 'AP® US. Government', the 'Legal Research, Civil law … law fields' run-on and 'pursue law field'.",
+    "Medicine: 'medicine fields' → 'medical studies'.",
+    "French: removed the masculine 'il' / 'titulaire' forms; the text now refers to 'la personne titulaire' and avoids gendered pronouns. Course names are kept in English where Khan names them in English.",
+    "'seven-week' is no longer typed in: {{weeks_en}} / {{weeks_fr}} are computed from the printed start and end dates so the sentence cannot contradict them.",
+    "The issue date in the code can never be earlier than the training end date (enforced in the renderer, see plan §11.4)."
+  ],
+  "review_notes": [
+    "Education Lead: please read the four English/French pairs once more before the first issue; the French was drafted without a native review. 'AP®' appears because the courses are Khan's AP®-aligned courses; remove the mark if you prefer 'college-level'.",
+    "If the Software core courses change (e.g. Intro to JS replaces Computing innovations), edit the text here and bump 'version'; certificates already issued keep the text they were issued with (template_id is stored per certificate)."
+  ]
+}

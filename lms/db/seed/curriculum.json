@@ -1,0 +1,1035 @@
+{
+ "_about": "Curriculum of record for lms.ethioware.org, version 2026-12.1 (rebalanced 5 Dec 2026). Derived from the Pre-Training Course Syllabus and SOP v1.1 §8.2, then rebalanced so no week asks for more than the cohort cap of core Khan hours and Week 6 is a catch-up week for every track. Every ka_path was opened on khanacademy.org on 2026-12-04 and matched to a live unit or lesson, except items flagged ka_path_unverified. 'assign_mode': 'unit_mission' = one Unit Mission in Khan's Create-assignment wizard; 'items' = assign the individual lessons. 'tier': 'core' is required and scored; 'stretch' is optional enrichment (never scored, never blocks a certificate). 'est_hours' with est_source 'khan' was read from Khan's 'est. N hours' in the Create-assignment wizard; 'estimate' values (Python, Electrical Engineering, robotics, Software, Law) are placeholders until the Program Lead confirms them in the wizard (editable in the cohort builder). Expert-session videos and quizzes (about 1 hour a week) are not counted in est_hours. Items marked mapping_assumed=true are our best match for a syllabus line that does not name a Khan lesson; the Education Lead confirms them before the first cohort.",
+ "version": "2026-12.1",
+ "ka_base": "https://www.khanacademy.org",
+ "cohort": {
+  "length_weeks": 8,
+  "curriculum_weeks": 7,
+  "graduation_week": 8,
+  "reset_week": 9,
+  "week_starts": "Monday 00:00 Africa/Addis_Ababa",
+  "week_due": "Sunday 23:59 Africa/Addis_Ababa"
+ },
+ "shared_foundation": {
+  "key": "internet-safety",
+  "title": "Internet Safety (The Foundation)",
+  "week": 1,
+  "ka_course": "/college-careers-more/internet-safety",
+  "assign_mode": "unit_mission",
+  "items": [
+   {
+    "syllabus": "How do I keep my account safe",
+    "ka_path": "/college-careers-more/internet-safety/xef9bb6e081c9f4ff:online-data-security/xef9bb6e081c9f4ff:pii-personally-identifiable-information"
+   },
+   {
+    "syllabus": "Personally identifiable information",
+    "ka_path": "/college-careers-more/internet-safety/xef9bb6e081c9f4ff:online-data-security/xef9bb6e081c9f4ff:going-deeper-with-personally-identifiable-information"
+   },
+   {
+    "syllabus": "Safe browsing",
+    "ka_path": "/college-careers-more/internet-safety/xef9bb6e081c9f4ff:online-data-security/xef9bb6e081c9f4ff:the-basics-of-staying-safe-online"
+   },
+   {
+    "syllabus": "Keep my devices safe",
+    "ka_path": "/college-careers-more/internet-safety/xef9bb6e081c9f4ff:online-data-security/xef9bb6e081c9f4ff:introduction-to-keeping-devices-safe"
+   },
+   {
+    "syllabus": "Device security",
+    "ka_path": "/college-careers-more/internet-safety/xef9bb6e081c9f4ff:online-data-security/xef9bb6e081c9f4ff:user-authentication-methods",
+    "mapping_assumed": true
+   },
+   {
+    "syllabus": "Recognizing and avoiding online scams",
+    "ka_path": "/college-careers-more/internet-safety/xef9bb6e081c9f4ff:online-data-security/xef9bb6e081c9f4ff:introduction-to-online-scams"
+   },
+   {
+    "syllabus": "Recognizing and avoiding online scams (cyber attacks)",
+    "ka_path": "/college-careers-more/internet-safety/xef9bb6e081c9f4ff:online-data-security/xef9bb6e081c9f4ff:cyber-attacks",
+    "mapping_assumed": true
+   },
+   {
+    "syllabus": "Data encryption techniques",
+    "ka_path": "/college-careers-more/internet-safety/xef9bb6e081c9f4ff:online-data-security/xef9bb6e081c9f4ff:data-encryption-techniques"
+   },
+   {
+    "syllabus": "(assigned in past cohorts) Secure internet protocols",
+    "ka_path": "/college-careers-more/internet-safety/xef9bb6e081c9f4ff:online-data-security/xef9bb6e081c9f4ff:secure-internet-protocols",
+    "optional": true
+   },
+   {
+    "syllabus": "(assigned in past cohorts) Online data security: Unit test",
+    "ka_path": "/college-careers-more/internet-safety/xef9bb6e081c9f4ff:online-data-security/xef9bb6e081c9f4ff:secure-internet-protocols/test/xef9bb6e081c9f4ff:online-data-security-unit-test",
+    "ka_kind": "Unit Test",
+    "optional": true
+   }
+  ],
+  "ka_unit_path": "/college-careers-more/internet-safety/xef9bb6e081c9f4ff:online-data-security",
+  "est_hours": 1.5,
+  "est_source": "khan",
+  "tier": "core",
+  "assign_note": "Assign the whole 'Online data security' unit as ONE Unit Mission (est. 1.5 hours). The lesson list below is the syllabus-to-Khan mapping, kept for the learner view; 'optional' lessons were assigned in past cohorts and are not needed."
+ },
+ "tracks": [
+  {
+   "key": "medicine",
+   "title": "Medicine Basics",
+   "focus": "AP Biology & AP Chemistry",
+   "cert_prefix": "MB",
+   "weeks": [
+    {
+     "week": 1,
+     "ref": "internet-safety"
+    },
+    {
+     "week": 2,
+     "theme": "Biological fundamentals",
+     "items": [
+      {
+       "subject": "AP Biology",
+       "title": "Chemistry of life",
+       "assign_mode": "unit_mission",
+       "ka_path": "/science/ap-biology/chemistry-of-life",
+       "est_hours": 1.5,
+       "est_source": "khan",
+       "tier": "core"
+      },
+      {
+       "subject": "AP Biology",
+       "title": "Cell structure and function",
+       "assign_mode": "unit_mission",
+       "ka_path": "/science/ap-biology/cell-structure-and-function",
+       "est_hours": 2,
+       "est_source": "khan",
+       "tier": "core"
+      },
+      {
+       "subject": "AP Biology",
+       "title": "Cellular energetics",
+       "assign_mode": "unit_mission",
+       "ka_path": "/science/ap-biology/cellular-energetics",
+       "est_hours": 1.5,
+       "est_source": "khan",
+       "tier": "core"
+      }
+     ],
+     "core_hours": 5.0
+    },
+    {
+     "week": 3,
+     "theme": "Cell processes, genes and atoms",
+     "items": [
+      {
+       "subject": "AP Biology",
+       "title": "Cell communication and cell cycle",
+       "assign_mode": "unit_mission",
+       "ka_path": "/science/ap-biology/cell-communication-and-cell-cycle",
+       "est_hours": 1.5,
+       "est_source": "khan",
+       "tier": "core"
+      },
+      {
+       "subject": "AP Biology",
+       "title": "Gene expression and regulation",
+       "assign_mode": "unit_mission",
+       "ka_path": "/science/ap-biology/gene-expression-and-regulation",
+       "est_hours": 2,
+       "est_source": "khan",
+       "tier": "core"
+      },
+      {
+       "subject": "AP Chemistry",
+       "title": "Atomic structure and properties",
+       "assign_mode": "unit_mission",
+       "ka_path": "/science/ap-chemistry-beta/x2eef969c74e0d802:atomic-structure-and-properties",
+       "est_hours": 2,
+       "est_source": "khan",
+       "tier": "core"
+      }
+     ],
+     "core_hours": 5.5
+    },
+    {
+     "week": 4,
+     "theme": "Forces, reactions and rates",
+     "items": [
+      {
+       "subject": "AP Chemistry",
+       "title": "Intermolecular forces and properties",
+       "assign_mode": "unit_mission",
+       "ka_path": "/science/ap-chemistry-beta/x2eef969c74e0d802:intermolecular-forces-and-properties",
+       "est_hours": 3,
+       "est_source": "khan",
+       "tier": "core"
+      },
+      {
+       "subject": "AP Chemistry",
+       "title": "Chemical reactions",
+       "assign_mode": "unit_mission",
+       "ka_path": "/science/ap-chemistry-beta/x2eef969c74e0d802:chemical-reactions",
+       "est_hours": 1.5,
+       "est_source": "khan",
+       "tier": "core"
+      },
+      {
+       "subject": "AP Chemistry",
+       "title": "Kinetics",
+       "assign_mode": "unit_mission",
+       "ka_path": "/science/ap-chemistry-beta/x2eef969c74e0d802:kinetics",
+       "est_hours": 1.5,
+       "est_source": "khan",
+       "tier": "core"
+      }
+     ],
+     "core_hours": 6.0
+    },
+    {
+     "week": 5,
+     "theme": "Energy and equilibrium",
+     "items": [
+      {
+       "subject": "AP Chemistry",
+       "title": "Thermodynamics",
+       "assign_mode": "unit_mission",
+       "ka_path": "/science/ap-chemistry-beta/x2eef969c74e0d802:thermodynamics",
+       "est_hours": 1.5,
+       "est_source": "khan",
+       "tier": "core"
+      },
+      {
+       "subject": "AP Chemistry",
+       "title": "Equilibrium",
+       "assign_mode": "unit_mission",
+       "ka_path": "/science/ap-chemistry-beta/x2eef969c74e0d802:equilibrium",
+       "est_hours": 1.5,
+       "est_source": "khan",
+       "tier": "core"
+      },
+      {
+       "subject": "AP Chemistry",
+       "title": "Applications of thermodynamics",
+       "assign_mode": "unit_mission",
+       "ka_path": "/science/ap-chemistry-beta/x2eef969c74e0d802:applications-of-thermodynamics",
+       "est_hours": 1.5,
+       "est_source": "khan",
+       "tier": "core"
+      }
+     ],
+     "core_hours": 4.5
+    },
+    {
+     "week": 6,
+     "theme": "Catch-up week",
+     "catch_up": true,
+     "items": [
+      {
+       "subject": "AP Biology",
+       "title": "Heredity",
+       "assign_mode": "unit_mission",
+       "ka_path": "/science/ap-biology/heredity",
+       "est_hours": 1.5,
+       "est_source": "khan",
+       "tier": "stretch",
+       "ka_path_unverified": true
+      },
+      {
+       "subject": "AP Chemistry",
+       "title": "Acids and bases",
+       "assign_mode": "unit_mission",
+       "ka_path": "/science/ap-chemistry-beta/x2eef969c74e0d802:acids-and-bases",
+       "est_hours": 1.5,
+       "est_source": "khan",
+       "tier": "stretch",
+       "ka_path_unverified": true
+      }
+     ],
+     "core_hours": 0,
+     "stretch_hours": 3.0
+    },
+    {
+     "week": 7,
+     "theme": "Capstone project",
+     "capstone": true,
+     "items": [],
+     "core_hours": 0
+    }
+   ],
+   "experts": [
+    {
+     "name": "Dr. Loza",
+     "role": "MD @ Tikur Anbessa"
+    },
+    {
+     "name": "Dr. Salem",
+     "role": "MD @ Menelik II"
+    },
+    {
+     "name": "Ms. Merat",
+     "role": "Molecular Biophysics and Biochemistry @ Yale"
+    },
+    {
+     "name": "Sister Meklit",
+     "role": "Nurse @ Tikur Anbessa Hospital; Southern Brigade Military Hospital"
+    },
+    {
+     "name": "Dr. Mihret",
+     "role": "MD @ CIMS Program"
+    },
+    {
+     "name": "Ms. Eleni",
+     "role": "HR Manager @ CCI",
+     "shared_employability": true
+    }
+   ],
+   "core_hours_total": 21.0
+  },
+  {
+   "key": "engineering",
+   "title": "Engineering Basics",
+   "focus": "AP Calculus AB, Intro to Python, Electrical Engineering & Robotics",
+   "cert_prefix": "EB",
+   "weeks": [
+    {
+     "week": 1,
+     "ref": "internet-safety"
+    },
+    {
+     "week": 2,
+     "theme": "Differentiation",
+     "items": [
+      {
+       "subject": "AP Calculus AB",
+       "title": "Differentiation: definition and basic derivative rules",
+       "assign_mode": "unit_mission",
+       "ka_path": "/math/ap-calculus-ab/ab-differentiation-1-new",
+       "est_hours": 4.5,
+       "est_source": "khan",
+       "tier": "core"
+      },
+      {
+       "subject": "AP Calculus AB",
+       "title": "Differentiation: composite, implicit, and inverse functions",
+       "assign_mode": "unit_mission",
+       "ka_path": "/math/ap-calculus-ab/ab-differentiation-2-new",
+       "est_hours": 3,
+       "est_source": "khan",
+       "tier": "core"
+      }
+     ],
+     "core_hours": 7.5
+    },
+    {
+     "week": 3,
+     "theme": "Applications of differentiation, first Python",
+     "items": [
+      {
+       "subject": "AP Calculus AB",
+       "title": "Interpreting the meaning of the derivative in context",
+       "assign_mode": "items",
+       "ka_path": "/math/ap-calculus-ab/ab-diff-contextual-applications-new/ab-4-1",
+       "est_hours": 1,
+       "est_source": "khan",
+       "tier": "core"
+      },
+      {
+       "subject": "AP Calculus AB",
+       "title": "Straight-line motion: connecting position, velocity, and acceleration",
+       "assign_mode": "items",
+       "ka_path": "/math/ap-calculus-ab/ab-diff-contextual-applications-new/ab-4-2",
+       "est_hours": 1,
+       "est_source": "khan",
+       "tier": "core"
+      },
+      {
+       "subject": "AP Calculus AB",
+       "title": "Rates of change in other applied contexts (non-motion problems)",
+       "assign_mode": "items",
+       "ka_path": "/math/ap-calculus-ab/ab-diff-contextual-applications-new/ab-4-3",
+       "est_hours": 1,
+       "est_source": "khan",
+       "tier": "core"
+      },
+      {
+       "subject": "Intro to CS - Python",
+       "title": "Computational thinking with variables",
+       "assign_mode": "items",
+       "ka_path": "/computing/intro-to-python-fundamentals/x5279a44ae0ab15d6:computational-thinking-with-variables",
+       "est_hours": 2.5,
+       "est_source": "estimate",
+       "tier": "core",
+       "lessons": [
+        "The programming platform",
+        "Program execution",
+        "Variables",
+        "Arithmetic expressions",
+        "Templating webpages"
+       ],
+       "note": "Khan disables Unit missions for this course; assign the five lessons as individual items (skip 'Reference docs')."
+      }
+     ],
+     "core_hours": 5.5
+    },
+    {
+     "week": 4,
+     "theme": "Integration and first robots",
+     "items": [
+      {
+       "subject": "AP Calculus AB",
+       "title": "Integration and accumulation of change",
+       "assign_mode": "unit_mission",
+       "ka_path": "/math/ap-calculus-ab/ab-integration-new",
+       "est_hours": 6,
+       "est_source": "khan",
+       "tier": "core"
+      },
+      {
+       "subject": "Electrical Engineering",
+       "title": "Home-made robots: Bit-zee Bot",
+       "assign_mode": "items",
+       "ka_path": "/science/electrical-engineering/robots/bit-zee",
+       "est_hours": 0.75,
+       "est_source": "estimate",
+       "tier": "core"
+      },
+      {
+       "subject": "Electrical Engineering",
+       "title": "Lego robotics: Introduction",
+       "assign_mode": "items",
+       "ka_path": "/science/electrical-engineering/lego-robotics/lego-intro",
+       "est_hours": 0.75,
+       "est_source": "estimate",
+       "tier": "core"
+      }
+     ],
+     "core_hours": 7.5
+    },
+    {
+     "week": 5,
+     "theme": "Python control flow and circuits",
+     "items": [
+      {
+       "subject": "Intro to CS - Python",
+       "title": "Designing algorithms with conditionals",
+       "assign_mode": "items",
+       "ka_path": "/computing/intro-to-python-fundamentals/x5279a44ae0ab15d6:designing-algorithms-with-conditionals",
+       "est_hours": 2.5,
+       "est_source": "estimate",
+       "tier": "core",
+       "lessons": [
+        "Boolean conditions",
+        "Compound boolean expressions",
+        "Chained conditionals",
+        "Nested conditionals",
+        "Making recommendations"
+       ],
+       "note": "Khan disables Unit missions for this course; assign the five lessons as individual items (skip 'Reference docs')."
+      },
+      {
+       "subject": "Electrical Engineering",
+       "title": "Circuit elements",
+       "assign_mode": "items",
+       "ka_path": "/science/electrical-engineering/ee-circuit-analysis-topic/circuit-elements",
+       "est_hours": 1.5,
+       "est_source": "estimate",
+       "tier": "core"
+      },
+      {
+       "subject": "Electrical Engineering",
+       "title": "Resistor circuits",
+       "assign_mode": "items",
+       "ka_path": "/science/electrical-engineering/ee-circuit-analysis-topic/ee-resistor-circuits",
+       "est_hours": 1.5,
+       "est_source": "estimate",
+       "tier": "core"
+      },
+      {
+       "subject": "Electrical Engineering",
+       "title": "DC circuit analysis",
+       "assign_mode": "items",
+       "ka_path": "/science/electrical-engineering/ee-circuit-analysis-topic/ee-dc-circuit-analysis",
+       "est_hours": 1.5,
+       "est_source": "estimate",
+       "tier": "core"
+      }
+     ],
+     "core_hours": 7.0
+    },
+    {
+     "week": 6,
+     "theme": "Catch-up week",
+     "catch_up": true,
+     "items": [
+      {
+       "subject": "Electrical Engineering",
+       "title": "Amplifiers",
+       "assign_mode": "items",
+       "ka_path": "/science/electrical-engineering/ee-amplifiers",
+       "est_hours": 1.5,
+       "est_source": "estimate",
+       "tier": "stretch"
+      },
+      {
+       "subject": "Electrical Engineering",
+       "title": "Semiconductor devices",
+       "assign_mode": "items",
+       "ka_path": "/science/electrical-engineering/ee-semiconductor-devices",
+       "est_hours": 1.5,
+       "est_source": "estimate",
+       "tier": "stretch"
+      },
+      {
+       "subject": "Electrical Engineering",
+       "title": "Electrostatics",
+       "assign_mode": "items",
+       "ka_path": "/science/electrical-engineering/ee-electrostatics",
+       "est_hours": 1.5,
+       "est_source": "estimate",
+       "tier": "stretch"
+      },
+      {
+       "subject": "Electrical Engineering",
+       "title": "Signals and systems",
+       "assign_mode": "items",
+       "ka_path": "/science/electrical-engineering/ee-signals",
+       "est_hours": 1.5,
+       "est_source": "estimate",
+       "tier": "stretch"
+      },
+      {
+       "subject": "Electrical Engineering",
+       "title": "Lego robotics: Light guitar (sensors)",
+       "assign_mode": "items",
+       "ka_path": "/science/electrical-engineering/lego-robotics/lego-sensors",
+       "mapping_assumed": true,
+       "est_hours": 0.75,
+       "est_source": "estimate",
+       "tier": "stretch"
+      },
+      {
+       "subject": "Electrical Engineering",
+       "title": "Lego robotics: Programming basics",
+       "assign_mode": "items",
+       "ka_path": "/science/electrical-engineering/lego-robotics/lego-programming-basics",
+       "est_hours": 0.75,
+       "est_source": "estimate",
+       "tier": "stretch"
+      },
+      {
+       "subject": "Electrical Engineering",
+       "title": "Reverse engineering: Digital camera",
+       "assign_mode": "items",
+       "ka_path": "/science/electrical-engineering/reverse-engin/digital-camera",
+       "est_hours": 0.75,
+       "est_source": "estimate",
+       "tier": "stretch"
+      }
+     ],
+     "core_hours": 0,
+     "stretch_hours": 8.25
+    },
+    {
+     "week": 7,
+     "theme": "Capstone project",
+     "capstone": true,
+     "items": [],
+     "core_hours": 0
+    }
+   ],
+   "experts": [
+    {
+     "name": "Mr. Yvan",
+     "role": "SWE @ Google"
+    },
+    {
+     "name": "Ms. Liya",
+     "role": "Aeronautical Engineer @ Ethiopian Airlines"
+    },
+    {
+     "name": "Mr. Daniel",
+     "role": "SWE @ Microsoft"
+    },
+    {
+     "name": "Mr. Biniyam",
+     "role": "Electrical Engineering @ EEU"
+    },
+    {
+     "name": "Mr. Sofonias",
+     "role": "Product Engineer @ Enzirt"
+    },
+    {
+     "name": "Ms. Eleni",
+     "role": "HR @ CCI",
+     "shared_employability": true
+    }
+   ],
+   "core_hours_total": 27.5
+  },
+  {
+   "key": "software",
+   "title": "Software Engineering Basics",
+   "focus": "AP Computer Science Principles, Python & Web Development",
+   "cert_prefix": "SEB",
+   "weeks": [
+    {
+     "week": 1,
+     "ref": "internet-safety"
+    },
+    {
+     "week": 2,
+     "theme": "Computing foundations",
+     "items": [
+      {
+       "subject": "AP Computer Science Principles",
+       "title": "Digital information",
+       "assign_mode": "unit_mission",
+       "ka_path": "/computing/ap-computer-science-principles/x2d2f703b37b450a3:digital-information",
+       "est_hours": 2.5,
+       "est_source": "estimate",
+       "tier": "core"
+      },
+      {
+       "subject": "AP Computer Science Principles",
+       "title": "The Internet",
+       "assign_mode": "unit_mission",
+       "ka_path": "/computing/ap-computer-science-principles/the-internet",
+       "est_hours": 2.5,
+       "est_source": "estimate",
+       "tier": "core"
+      },
+      {
+       "subject": "Hour of Code",
+       "title": "Drawing with code",
+       "assign_mode": "items",
+       "ka_path": "/computing/hour-of-code/hour-of-code-lessons/hour-of-drawing-code",
+       "est_hours": 1.0,
+       "est_source": "estimate",
+       "tier": "core"
+      }
+     ],
+     "core_hours": 6.0
+    },
+    {
+     "week": 3,
+     "theme": "Programming and algorithms",
+     "items": [
+      {
+       "subject": "AP Computer Science Principles",
+       "title": "Programming",
+       "assign_mode": "unit_mission",
+       "ka_path": "/computing/ap-computer-science-principles/programming-101",
+       "est_hours": 2.5,
+       "est_source": "estimate",
+       "tier": "core"
+      },
+      {
+       "subject": "AP Computer Science Principles",
+       "title": "Algorithms",
+       "assign_mode": "unit_mission",
+       "ka_path": "/computing/ap-computer-science-principles/algorithms-101",
+       "est_hours": 2.5,
+       "est_source": "estimate",
+       "tier": "core"
+      }
+     ],
+     "core_hours": 5.0
+    },
+    {
+     "week": 4,
+     "theme": "Python: control flow",
+     "items": [
+      {
+       "subject": "Intro to CS - Python",
+       "title": "Designing algorithms with conditionals",
+       "assign_mode": "items",
+       "ka_path": "/computing/intro-to-python-fundamentals/x5279a44ae0ab15d6:designing-algorithms-with-conditionals",
+       "est_hours": 2.5,
+       "est_source": "estimate",
+       "tier": "core",
+       "lessons": [
+        "Boolean conditions",
+        "Compound boolean expressions",
+        "Chained conditionals",
+        "Nested conditionals",
+        "Making recommendations"
+       ],
+       "note": "Khan disables Unit missions for this course; assign the five lessons as individual items (skip 'Reference docs')."
+      },
+      {
+       "subject": "Intro to CS - Python",
+       "title": "Simulating phenomena with loops",
+       "assign_mode": "items",
+       "ka_path": "/computing/intro-to-python-fundamentals/x5279a44ae0ab15d6:simulating-phenomena-with-loops",
+       "est_hours": 2.5,
+       "est_source": "estimate",
+       "tier": "core",
+       "lessons": [
+        "Module imports",
+        "While loops",
+        "For loops",
+        "Loop control flow",
+        "Simulating populations"
+       ],
+       "note": "Khan disables Unit missions for this course; assign the five lessons as individual items (skip 'Reference docs')."
+      },
+      {
+       "subject": "Intro to CS - Python",
+       "title": "Playing games with functions",
+       "assign_mode": "items",
+       "ka_path": "/computing/intro-to-python-fundamentals/x5279a44ae0ab15d6:playing-games-with-functions",
+       "est_hours": 2.5,
+       "est_source": "estimate",
+       "tier": "core",
+       "lessons": [
+        "Function definitions",
+        "Function control flow",
+        "Code organization",
+        "Testing",
+        "Designing levels"
+       ],
+       "note": "Khan disables Unit missions for this course; assign the five lessons as individual items (skip 'Reference docs')."
+      }
+     ],
+     "core_hours": 7.5
+    },
+    {
+     "week": 5,
+     "theme": "Python data and the web",
+     "items": [
+      {
+       "subject": "Intro to CS - Python",
+       "title": "Automating tasks with lists",
+       "assign_mode": "items",
+       "ka_path": "/computing/intro-to-python-fundamentals/x5279a44ae0ab15d6:automating-tasks-with-lists",
+       "est_hours": 2.5,
+       "est_source": "estimate",
+       "tier": "core",
+       "lessons": [
+        "List indices",
+        "List iteration",
+        "String manipulation",
+        "List mutation",
+        "Encrypting messages"
+       ],
+       "note": "Khan disables Unit missions for this course; assign the five lessons as individual items (skip 'Reference docs')."
+      },
+      {
+       "subject": "Intro to CS - Python",
+       "title": "Analyzing data with dictionaries",
+       "assign_mode": "items",
+       "ka_path": "/computing/intro-to-python-fundamentals/x5279a44ae0ab15d6:analyzing-data-with-dictionaries",
+       "est_hours": 2.5,
+       "est_source": "estimate",
+       "tier": "core",
+       "lessons": [
+        "Dictionaries",
+        "Dictionary iteration",
+        "Nested data: dictionaries",
+        "Nested data: lists",
+        "Generating text"
+       ],
+       "note": "Khan disables Unit missions for this course; assign the five lessons as individual items (skip 'Reference docs')."
+      },
+      {
+       "subject": "Computer Programming - JS & the web",
+       "title": "Intro to HTML/CSS: Making webpages",
+       "assign_mode": "unit_mission",
+       "ka_path": "/computing/computer-programming/html-css",
+       "est_hours": 3.0,
+       "est_source": "estimate",
+       "tier": "core"
+      }
+     ],
+     "core_hours": 8.0
+    },
+    {
+     "week": 6,
+     "theme": "Catch-up week",
+     "catch_up": true,
+     "items": [
+      {
+       "subject": "AP Computer Science Principles",
+       "title": "Computing innovations",
+       "assign_mode": "unit_mission",
+       "ka_path": "/computing/ap-computer-science-principles/x2d2f703b37b450a3:computing-innovations",
+       "est_hours": 2.5,
+       "est_source": "estimate",
+       "tier": "stretch"
+      },
+      {
+       "subject": "AP Computer Science Principles",
+       "title": "Online data security",
+       "assign_mode": "unit_mission",
+       "ka_path": "/computing/ap-computer-science-principles/x2d2f703b37b450a3:online-data-security",
+       "overlap_note": "Overlaps the Week 1 Internet Safety unit.",
+       "est_hours": 2.5,
+       "est_source": "estimate",
+       "tier": "stretch"
+      },
+      {
+       "subject": "AP Computer Science Principles",
+       "title": "Exam preparation",
+       "assign_mode": "items",
+       "ka_path": "/computing/ap-computer-science-principles/ap-csp-exam-preparation",
+       "est_hours": 1.0,
+       "est_source": "estimate",
+       "tier": "stretch"
+      },
+      {
+       "subject": "Computer Programming - JS & the web",
+       "title": "Intro to JS: Drawing & Animation",
+       "assign_mode": "unit_mission",
+       "ka_path": "/computing/computer-programming/programming",
+       "est_hours": 3.0,
+       "est_source": "estimate",
+       "tier": "stretch"
+      },
+      {
+       "subject": "Computer Programming - JS & the web",
+       "title": "Intro to SQL: Querying and managing data",
+       "assign_mode": "unit_mission",
+       "ka_path": "/computing/computer-programming/sql",
+       "est_hours": 3.0,
+       "est_source": "estimate",
+       "tier": "stretch"
+      },
+      {
+       "subject": "Computer Programming - JS & the web",
+       "title": "HTML/JS: Making webpages interactive",
+       "assign_mode": "unit_mission",
+       "ka_path": "/computing/computer-programming/html-css-js",
+       "est_hours": 3.0,
+       "est_source": "estimate",
+       "tier": "stretch"
+      },
+      {
+       "subject": "Computer Programming - JS & the web",
+       "title": "Advanced JS: Games & Visualizations",
+       "assign_mode": "unit_mission",
+       "ka_path": "/computing/computer-programming/programming-games-visualizations",
+       "est_hours": 3.0,
+       "est_source": "estimate",
+       "tier": "stretch"
+      },
+      {
+       "subject": "Computer Programming - JS & the web",
+       "title": "Advanced JS: Natural Simulations",
+       "assign_mode": "unit_mission",
+       "ka_path": "/computing/computer-programming/programming-natural-simulations",
+       "est_hours": 3.0,
+       "est_source": "estimate",
+       "tier": "stretch"
+      },
+      {
+       "subject": "Computer Programming - JS & the web",
+       "title": "Meet the professional",
+       "assign_mode": "items",
+       "ka_path": "/computing/computer-programming/meet-the-computing-professional-unit",
+       "est_hours": 0.5,
+       "est_source": "estimate",
+       "tier": "stretch"
+      }
+     ],
+     "core_hours": 0,
+     "stretch_hours": 21.5
+    },
+    {
+     "week": 7,
+     "theme": "Capstone project",
+     "capstone": true,
+     "items": [],
+     "core_hours": 0
+    }
+   ],
+   "experts": [
+    {
+     "name": "Mr. Yeabsira",
+     "role": "SWE @ Informed Technologies"
+    },
+    {
+     "name": "Ms. Bethelhem",
+     "role": "Full Stack Developer and QA Engineer @ Mereb Technologies"
+    },
+    {
+     "name": "Mr. Yvan",
+     "role": "SWE @ Google"
+    },
+    {
+     "name": "Mr. Kaleab",
+     "role": "Data Scientist @ Safaricom"
+    },
+    {
+     "name": "Mr. Amanuel",
+     "role": "SWE @ Headstarter"
+    },
+    {
+     "name": "Mr. Prince T.",
+     "role": "Business Development @ Lati"
+    },
+    {
+     "name": "Ms. Eleni",
+     "role": "HR @ CCI",
+     "shared_employability": true
+    }
+   ],
+   "core_hours_total": 26.5
+  },
+  {
+   "key": "law",
+   "title": "Law Basics",
+   "focus": "AP U.S. Government and Politics",
+   "cert_prefix": "LB",
+   "weeks": [
+    {
+     "week": 1,
+     "ref": "internet-safety"
+    },
+    {
+     "week": 2,
+     "theme": "Foundations",
+     "items": [
+      {
+       "subject": "AP U.S. Government and Politics",
+       "title": "Foundations of American democracy",
+       "assign_mode": "unit_mission",
+       "ka_path": "/humanities/ap-us-government-and-politics/foundations-of-american-democracy",
+       "est_hours": 3,
+       "est_source": "estimate",
+       "tier": "core"
+      }
+     ],
+     "core_hours": 3
+    },
+    {
+     "week": 3,
+     "theme": "Branches of government",
+     "items": [
+      {
+       "subject": "AP U.S. Government and Politics",
+       "title": "Interactions among branches of government",
+       "assign_mode": "unit_mission",
+       "ka_path": "/humanities/ap-us-government-and-politics/interactions-among-branches-of-government",
+       "est_hours": 3,
+       "est_source": "estimate",
+       "tier": "core"
+      }
+     ],
+     "core_hours": 3
+    },
+    {
+     "week": 4,
+     "theme": "Rights and ideologies",
+     "items": [
+      {
+       "subject": "AP U.S. Government and Politics",
+       "title": "Civil liberties and civil rights",
+       "assign_mode": "unit_mission",
+       "ka_path": "/humanities/ap-us-government-and-politics/civil-liberties-and-civil-rights",
+       "est_hours": 3,
+       "est_source": "estimate",
+       "tier": "core"
+      },
+      {
+       "subject": "AP U.S. Government and Politics",
+       "title": "American political ideologies and beliefs",
+       "assign_mode": "unit_mission",
+       "ka_path": "/humanities/ap-us-government-and-politics/american-political-ideologies-and-beliefs",
+       "est_hours": 3,
+       "est_source": "estimate",
+       "tier": "core"
+      }
+     ],
+     "core_hours": 6
+    },
+    {
+     "week": 5,
+     "theme": "Participation",
+     "items": [
+      {
+       "subject": "AP U.S. Government and Politics",
+       "title": "Political participation",
+       "assign_mode": "unit_mission",
+       "ka_path": "/humanities/ap-us-government-and-politics/political-participation",
+       "est_hours": 3,
+       "est_source": "estimate",
+       "tier": "core"
+      }
+     ],
+     "core_hours": 3
+    },
+    {
+     "week": 6,
+     "theme": "Catch-up week",
+     "catch_up": true,
+     "items": [
+      {
+       "subject": "AP U.S. Government and Politics",
+       "title": "Exam strategies and resources",
+       "assign_mode": "items",
+       "ka_path": "/humanities/ap-us-government-and-politics/resources-and-exam-preparation",
+       "est_hours": 1.0,
+       "est_source": "estimate",
+       "tier": "stretch"
+      },
+      {
+       "subject": "AP U.S. Government and Politics",
+       "title": "About this course",
+       "assign_mode": "items",
+       "ka_path": "/humanities/ap-us-government-and-politics/introduction-to-this-ap-us-government-and-politics",
+       "est_hours": 0.5,
+       "est_source": "estimate",
+       "tier": "stretch"
+      }
+     ],
+     "core_hours": 0,
+     "stretch_hours": 1.5
+    },
+    {
+     "week": 7,
+     "theme": "Capstone project",
+     "capstone": true,
+     "items": [],
+     "core_hours": 0
+    }
+   ],
+   "experts": [
+    {
+     "name": "Ms. Bethlehem",
+     "role": "Legal Research @ Ethiopian Higher Court"
+    },
+    {
+     "name": "Ms. Ntokozo",
+     "role": "Civil Law"
+    },
+    {
+     "name": "Ms. Thato",
+     "role": "Business and Commercial Law"
+    },
+    {
+     "name": "Ms. Nomvula",
+     "role": "International Relations & Public Policy"
+    },
+    {
+     "name": "Ms. Zekhetelo C.",
+     "role": "Human Rights Lawyer"
+    },
+    {
+     "name": "Ms. Eleni",
+     "role": "HR @ CCI",
+     "shared_employability": true
+    }
+   ],
+   "core_hours_total": 15
+  }
+ ],
+ "load_policy": {
+  "week_core_hours_cap": 8.0,
+  "target_band_hours": [
+   4.5,
+   7.5
+  ],
+  "rules": [
+   "Week 1 is Internet Safety only; Week 6 never carries core items; Week 7 is the capstone.",
+   "Core items are what the Khan score is computed on. Stretch items are shown as Bonus and ignored by scoring.",
+   "The cohort builder sums est_hours of core items per week and warns above week_core_hours_cap."
+  ]
+ }
+}
