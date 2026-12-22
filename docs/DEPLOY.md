@@ -209,7 +209,7 @@ For example, after confirming the base tables and shared migration are present:
 mysql --defaults-extra-file="$EW_DB_CLIENT" "$EW_DB_NAME" < "$EW_RELEASE/db/journal.sql"
 ```
 
-Record successful imports and verify expected columns/indexes before proceeding. Never point `ci/database-test.py` or `ci/journal-database-test.py` at production: they create and drop disposable databases and require a separate test database account.
+Record successful imports and verify expected columns/indexes before proceeding. Never point `ci/database-test.py`, `ci/chatbot-api-test.py` or `ci/journal-database-test.py` at production: they create and drop disposable databases and require a separate test database account.
 
 ### 5.2 Preserve the three server-managed configuration files
 
@@ -217,7 +217,7 @@ Record successful imports and verify expected columns/indexes before proceeding.
 | --- | --- |
 | `research-scholars/config.php` | Existing `rsp_get_connection(): mysqli` database helper |
 | `api/config.php` | Public Clerk, exact allowed origins, shared feature flags and journal configuration |
-| `chatbot/config.php` | Restricted staff Clerk settings and any existing chatbot settings |
+| `chatbot/config.php` | Restricted staff Clerk settings, and the chatbot switch and settings ([guide](chatbot-go-live.md)) |
 
 Use the corresponding example file as a reference for **missing settings**, and merge into the existing file. The Research Scholars directory does not supply a configuration template in this repository; preserve its working connection helper or have the hosting operator create it using the site’s database settings. It must return a mysqli connection or throw, without printing credentials or database errors.
 

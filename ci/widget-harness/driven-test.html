@@ -7,6 +7,7 @@ pre{background:#fff;padding:1rem;border-radius:8px;font-size:12px;white-space:pr
 </head><body>
 <h1>Ethioware chat widget — driven test</h1>
 <pre id="results">running…</pre>
+<script>sessionStorage.clear();</script>
 <script src="/assets/js/chatbot.js" defer></script>
 <script>
 (function () {
@@ -51,11 +52,12 @@ pre{background:#fff;padding:1rem;border-radius:8px;font-size:12px;white-space:pr
     ok('aria-expanded flips to true', $('.cb-launcher').getAttribute('aria-expanded') === 'true');
     ok('launcher label becomes "Close chat"', $('.cb-launcher').getAttribute('aria-label') === 'Close chat');
     ok('opening greeting is shown', modelMsgs().length === 1);
-    ok('four starter chips render', $$('.cb-chip-row .cb-chip').length === 4);
+    ok('starter chips render', $$('.cb-chip-row .cb-chip').length === 5);
+    ok('privacy notice is shown before anyone types', !!$('.cb-notice a[href="/privacy"]'));
 
     // ---- plain reply: links become clickable ----
     var m = await send('hello');
-    ok('reply rendered', !!m && m.textContent.indexOf('7-week') !== -1);
+    ok('reply rendered', !!m && m.textContent.indexOf('8-week') !== -1);
     ok('/apply is a link', !!m.querySelector('a[href="/apply"]'));
     ok('/support is a link', !!m.querySelector('a[href="/support"]'));
     ok('email becomes mailto', !!m.querySelector('a[href="mailto:info@ethioware.org"]'));
@@ -121,7 +123,17 @@ pre{background:#fff;padding:1rem;border-radius:8px;font-size:12px;white-space:pr
     await until(function () { return !$('.cb-form'); });
     ok('form clears on success', !$('.cb-form'));
     ok('gated answer now includes the withheld detail',
-       (lastModel().textContent || '').indexOf('$25') !== -1);
+       (lastModel().textContent || '').indexOf('/support') !== -1);
+
+    // ---- no reviewed answer: close questions, then the team ----
+    await send('vague');
+    await until(function () { return $$('.cb-chip-row .cb-chip').length > 0; });
+    ok('close questions plus "Ask the team"', $$('.cb-chip-row .cb-chip').pop().textContent === 'Ask the team');
+    $$('.cb-chip-row .cb-chip').pop().click();
+    ok('"Ask the team" opens the contact form', !!$('.cb-form input[type="email"]'));
+    await send('nothing');
+    await until(function () { return $('.cb-form'); });
+    ok('a question with no answer opens the contact form', !!$('.cb-form'));
 
     // ---- server failure: message + retry affordance ----
     var beforeFail = modelMsgs().length;
@@ -135,6 +147,18 @@ pre{background:#fff;padding:1rem;border-radius:8px;font-size:12px;white-space:pr
     ok('composer re-enabled after failure', $('.cb-composer button').disabled === false);
     var retry = $$('.cb-chip-row .cb-chip').filter(function (c) { return c.textContent === 'Try again'; });
     ok('retry affordance offered', retry.length === 1);
+    var users = $$('.cb-thread .cb-msg.cb-user').length;
+    beforeFail = modelMsgs().length;
+    retry[0].click();
+    await until(function () { return modelMsgs().length > beforeFail && !$('.cb-typing'); });
+    ok('retrying does not repeat the question', $$('.cb-thread .cb-msg.cb-user').length === users);
+    ok('retrying reuses the request id', lastModel().textContent.indexOf('same id') !== -1, lastModel().textContent);
+    ok('the conversation is kept for the next page',
+       JSON.parse(sessionStorage.getItem('cb_thread')).some(function (m) { return m.role === 'user' && m.text === 'hello'; }));
+    beforeFail = modelMsgs().length;
+    $('.cb-composer input').value = 'boom twice';
+    $('.cb-composer button').click();
+    await until(function () { return modelMsgs().length > beforeFail && !$('.cb-typing'); });
     ok('email escape hatch offered in the failure text',
        !!lastModel().querySelector('a[href="mailto:info@ethioware.org"]'));
 

@@ -112,10 +112,10 @@ jobs:
       - name: Journal metadata and citation checks
         run: php ci/journal-test.php
       - name: Chatbot knowledge, prompt and gate tests
-        # Guards what the bot is allowed to say: no unfinished placeholders in
-        # the knowledge base, partnership content withheld until the gate is
-        # passed, and the gate keyword backstop not firing on ordinary learner
-        # questions. The browser-driven widget suite lives in
+        # Guards what the bot is allowed to say: every reviewed answer is reached
+        # by the questions listed for it, no prices or unfinished placeholders,
+        # partnership content withheld until the gate is passed, and personal
+        # details removed before anything goes to Gemini. The browser-driven widget suite lives in
         # ci/widget-harness/ and is run manually (it needs a local Chrome).
         run: php ci/chatbot-content-test.php
       - name: Reviewed knowledge publication boundary
@@ -140,6 +140,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y mariadb-client apache2
       - name: Verify Apache routing and private-file denial
         run: python3 ci/apache-smoke-test.py
+      - name: Chatbot endpoint against a real database and a stand-in for Gemini
+        env:
+          TEST_MYSQL_HOST: 127.0.0.1
+          TEST_MYSQL_PORT: "3306"
+          TEST_MYSQL_USER: root
+        run: python3 ci/chatbot-api-test.py
       - name: Run journal flow and publication recovery tests
         env:
           TEST_MYSQL_HOST: 127.0.0.1

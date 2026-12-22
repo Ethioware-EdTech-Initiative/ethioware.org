@@ -35,8 +35,10 @@ response shape without a model:
 | `apply` | `refer_apply` + a referral URL |
 | `partner` | `request_gate` |
 | `unsure` | program chips |
+| `vague` | close questions plus "Ask the team" |
+| `nothing` | the contact form |
 | `messy` | a reply full of markdown the widget must flatten |
-| `boom` | HTTP 500 with an HTML body — the network-failure path |
+| `boom` | HTTP 500 with an HTML body — the network-failure path; retrying the same message succeeds |
 | anything else | a plain reply containing links and an email |
 
 ## Why the mobile suite uses an iframe

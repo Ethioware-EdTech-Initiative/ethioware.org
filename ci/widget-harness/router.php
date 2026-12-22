@@ -11,6 +11,10 @@ if ($uri !== '/chatbot/api/chat.php') {
 }
 
 header('Content-Type: application/json; charset=utf-8');
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    echo json_encode(['success' => true, 'enabled' => true, 'ai' => true]);
+    exit;
+}
 $input = json_decode(file_get_contents('php://input'), true) ?: [];
 $type = $input['type'] ?? 'message';
 $message = strtolower((string) ($input['message'] ?? ''));
@@ -21,11 +25,17 @@ if ($type === 'gate_submit') {
         exit;
     }
     echo json_encode(['success' => true, 'gate' => ['passed' => true], 'action' => 'none',
-        'reply' => "Thanks! Sponsoring a learner starts at \$25 a month at /support, and we match it. Questions go to info@ethioware.org."]);
+        'reply' => 'Thank you. Please use the form at /support to say how you would like to help.']);
     exit;
 }
 
-if (strpos($message, 'boom') !== false) {   // network/500 path
+if (strpos($message, 'boom') !== false) {   // network/500 path; a retry with the same request id succeeds
+    $seen = sys_get_temp_dir() . '/ew-harness-' . preg_replace('/[^0-9a-f-]/i', '', (string) ($input['request_id'] ?? 'none'));
+    if (is_file($seen)) {
+        echo json_encode(['success' => true, 'action' => 'none', 'gate' => ['passed' => false], 'reply' => 'Answered on the second try, same id.']);
+        exit;
+    }
+    touch($seen);
     http_response_code(500);
     echo '<html>gateway blew up</html>';
     exit;
@@ -38,13 +48,24 @@ if (strpos($message, 'partner') !== false) {
 if (strpos($message, 'apply') !== false) {
     echo json_encode(['success' => true, 'action' => 'refer_apply', 'gate' => ['passed' => false],
         'referral_url' => '/apply.html?ref=8f14e45f-ceea-467a-9f2d-6d6a0b5c9a11',
-        'reply' => "Software Engineering Basics sounds right. Applying takes 3-5 minutes at /apply — there's no fee. Questions: info@ethioware.org"]);
+        'reply' => "Software Engineering Basics sounds right. Apply at /apply. Questions: info@ethioware.org"]);
     exit;
 }
 if (strpos($message, 'unsure') !== false) {
     echo json_encode(['success' => true, 'action' => 'none', 'gate' => ['passed' => false],
         'chips' => ['Software Engineering Basics', 'Engineering Basics', 'Law Basics', 'Medicine Basics', 'Research Scholars Program'],
         'reply' => 'No problem — which of these is closest to what you enjoy?']);
+    exit;
+}
+if (strpos($message, 'vague') !== false) {
+    echo json_encode(['success' => true, 'action' => 'suggest', 'gate' => ['passed' => false],
+        'chips' => ['Will I get a certificate?', 'How do I verify a certificate?'],
+        'reply' => "I'm not sure I understood. Is it one of these? If not, you can ask the team."]);
+    exit;
+}
+if (strpos($message, 'nothing') !== false) {
+    echo json_encode(['success' => true, 'action' => 'handoff', 'gate' => ['passed' => false],
+        'reply' => "I don't have an answer for that. Leave your name and email and the team will reply, or write to info@ethioware.org."]);
     exit;
 }
 if (strpos($message, 'messy') !== false) {   // markdown the prompt says not to emit
@@ -54,4 +75,4 @@ if (strpos($message, 'messy') !== false) {   // markdown the prompt says not to 
 }
 
 echo json_encode(['success' => true, 'action' => 'none', 'gate' => ['passed' => false],
-    'reply' => "Pre-trainings are 7-week online programs. Apply at /apply, sponsor at /support, or email info@ethioware.org."]);
+    'reply' => "Pre-trainings are 8-week online programs. Apply at /apply, sponsor at /support, or email info@ethioware.org."]);
