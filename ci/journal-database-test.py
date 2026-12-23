@@ -209,7 +209,7 @@ function j_remote(string $method,string $url,string $token,$body=null,?string $f
    assert req(auth_url,{'action':'request','email':email})[0]==200
    code=re.search(r'(?m)^[a-f0-9]{24}$',mail.read_text()).group()
    status,_,headers=req(auth_url,{'action':'verify','code':code})
-   assert status==200
+   assert status==200,(email,status)
    cookie=headers['Set-Cookie']
    assert all(flag in cookie.lower() for flag in ('secure','httponly','samesite=lax','path=/'))
    assert req(auth_url,{'action':'verify','code':code})[0]==401
@@ -226,6 +226,8 @@ function j_remote(string $method,string $url,string $token,$body=null,?string $f
   assert req('/api/journal/workspace.php',cookie=first)[0]==401
   assert req('/api/journal/workspace.php',cookie=second,method='DELETE')[0]==200
   assert req('/api/journal/workspace.php',cookie=second)[0]==401
+  assert req(auth_url,{'action':'request','email':'local-two@example.org'})[0]==200
+  assert req(auth_url,{'action':'verify','code':re.search(r'(?m)^[a-f0-9]{24}$',mail.read_text()).group()})[0]==401   # removed authors stay out
   # Single-administrator reviewer access: use the REAL j_staff (undo the grant stub used above).
   p=site/'api/lib/journal.php'; p.write_text(p.read_text().replace('function j_staff(mysqli','function j_staff_stub(mysqli').replace('function original_j_staff(mysqli','function j_staff(mysqli')); time.sleep(3)  # let any opcode cache notice the file change
   queue='/api/journal/reviewer.php?action=verifications'
@@ -252,7 +254,23 @@ function j_remote(string $method,string $url,string $token,$body=null,?string $f
   rate=signin('admin@example.org')
   for _ in range(6): status=req(auth_url,{'action':'admin','code':'000000'},cookie=rate)[0]
   assert status==429                                            # brute force is throttled
-  print('Journal email sign-in checks passed: mail capture, one-time codes, cookie settings, draft ownership, logout and account removal, single-admin reviewer access (email code + authenticator code, replay, brute-force limit)')
+  # The administrator signs in like an author, so removing that author account must never lock them out.
+  sql('DELETE FROM request_limits;')                            # fresh sign-in code allowance
+  admin=signin('admin@example.org')
+  removal=req('/api/journal/workspace.php',cookie=admin,method='DELETE')
+  signin('admin@example.org')
+  assert removal[0]==409 and removal[1]['code']=='admin_account',removal[:2]
+  assert req('/api/journal/workspace.php',cookie=admin)[0]==200   # nothing was removed or signed out
+  # An account removed earlier (or before the address was made administrator) still gets reviewer access.
+  sql("UPDATE journal_accounts SET email='',deleted_at=NOW() WHERE subject=SHA2('admin@example.org',256);")
+  assert sql('SELECT COUNT(*) FROM journal_accounts WHERE subject=SHA2(\'admin@example.org\',256) AND deleted_at IS NOT NULL;')=='1'
+  sql('DELETE FROM request_limits;')
+  admin=signin('admin@example.org')
+  assert req(auth_url,cookie=admin)[1]['admin'] is True
+  r=req(auth_url,{'action':'admin','code':totp(int(time.time())//30+1)},cookie=admin); assert r[0]==200,r[:2]
+  assert req(queue,cookie=admin)[0]==200
+  assert req('/api/journal/workspace.php',cookie=admin)[0]==403   # the author account itself stays removed
+  print('Journal email sign-in checks passed: mail capture, one-time codes, cookie settings, draft ownership, logout and account removal, single-admin reviewer access (email code + authenticator code, replay, brute-force limit, no lockout by account removal)')
 
 finally:
  if server:server.terminate();server.wait(timeout=5)

@@ -69,9 +69,7 @@ $token = j_tx($db, function () use ($db, $hash): ?string {
     $row = j_one($db, 'SELECT email FROM journal_signin_codes WHERE code_hash=? AND expires_at>NOW() FOR UPDATE', [$hash]);
     if (!$row) return null;
     ew_stmt($db, 'DELETE FROM journal_signin_codes WHERE code_hash=?', [$hash]);
-    $identity = j_one($db, 'SELECT deleted_at FROM journal_accounts WHERE issuer=? AND subject=?',
-        [J_LOCAL_ISSUER, hash('sha256', $row['email'])]);
-    if ($identity && $identity['deleted_at']) return null;
+    if (j_email_removed($db, $row['email'])) return null;
     if ($old = j_session_hash()) {
         ew_stmt($db, 'DELETE FROM journal_sessions WHERE token_hash=?', [$old]);
         ew_stmt($db, 'DELETE FROM journal_admin_sessions WHERE token_hash=?', [$old]);

@@ -106,6 +106,7 @@ function j_public_snapshot(array $s): array {
 function j_delete_private(mysqli $db,array $identity): void {
  $a=j_one($db,'SELECT * FROM journal_accounts WHERE issuer=? AND subject=? FOR UPDATE',[$identity['issuer'],$identity['user_id']]); if (!$a) return;
  if ($identity['issuer'] === J_LOCAL_ISSUER) {
+  if (j_is_admin_email($a['email'])) ew_fail(409,'admin_account','This email is the journal administrator sign-in, so its account cannot be removed. Nothing was changed.');
   ew_stmt($db, 'DELETE FROM journal_signin_codes WHERE email=?', [$a['email']]);
   ew_stmt($db, 'DELETE FROM journal_sessions WHERE email=?', [$a['email']]);
  }
