@@ -20,9 +20,14 @@ function j_local_identity(mysqli $db): ?array {
     if (!$hash) return null;
     $row = j_one($db, 'SELECT email FROM journal_sessions WHERE token_hash=? AND expires_at>NOW()', [$hash]);
     if (!$row) return null;
-    $subject = hash('sha256', $row['email']);
-    if (j_one($db, 'SELECT id FROM journal_accounts WHERE issuer=? AND subject=? AND deleted_at IS NOT NULL', [J_LOCAL_ISSUER, $subject])) return null;
-    return ['issuer'=>J_LOCAL_ISSUER, 'user_id'=>$subject, 'email'=>$row['email']];
+    if (j_email_removed($db, $row['email'])) return null;
+    return ['issuer'=>J_LOCAL_ISSUER, 'user_id'=>hash('sha256', $row['email']), 'email'=>$row['email']];
+}
+
+/** True when this address removed its journal account. Never true for the administrator, who signs in with the same email code. */
+function j_email_removed(mysqli $db, string $email): bool {
+    return !j_is_admin_email($email)
+        && j_one($db, 'SELECT id FROM journal_accounts WHERE issuer=? AND subject=? AND deleted_at IS NOT NULL', [J_LOCAL_ISSUER, hash('sha256', $email)]) !== null;
 }
 
 function j_author_auth(): array {
@@ -37,6 +42,7 @@ const J_ADMIN_ISSUER = 'ethioware-journal-admin';
 const J_ADMIN_TTL_HOURS = 4;
 
 function j_admin_email(): string { return strtolower(trim(ew_setting('JOURNAL_ADMIN_EMAIL'))); }
+function j_is_admin_email(string $email): bool { return j_admin_email() !== '' && hash_equals(j_admin_email(), strtolower($email)); }
 
 /** Admin mode needs local sign-in, one valid admin email and a base32 TOTP secret (32 chars = 160 bits). */
 function j_admin_enabled(): bool {
@@ -70,7 +76,7 @@ function j_totp_match(string $secret, string $code, ?int $now = null): ?int {
 /** The signed-in email-code identity when it is the configured administrator; otherwise null. */
 function j_admin_identity(mysqli $db): ?array {
     $identity = j_local_identity($db);
-    return $identity && hash_equals(j_admin_email(), strtolower($identity['email'])) ? $identity : null;
+    return $identity && j_is_admin_email($identity['email']) ? $identity : null;
 }
 
 function j_admin_verified(mysqli $db): bool {
