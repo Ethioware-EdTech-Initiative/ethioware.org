@@ -252,6 +252,8 @@ Monitor execution through the hosting scheduler or approved monitoring system; c
 
 **Current staging limitation:** notification messages and coauthor invitation links are hard-coded to `https://ethioware.org`. On staging, use controlled test mailboxes and manually navigate to the staging dashboard with the same invitation fragment. Do not authenticate to production or create production records to complete a staging invitation. Public canonical/citation URLs also use the production domain. A separate staging configuration value does not rewrite these links.
 
+**Submission receipt.** Each successful submission emails the submitting author as soon as it is saved, in the same way sign-in codes are sent. `JOURNAL_NOTIFICATIONS_ENABLED` does not gate that first attempt. If the mail transport refuses it, the submission stays saved, the author is shown the manuscript ID, and the receipt waits in `journal_notifications` for the maintenance job to retry when the flag is on. After deploying, submit from a controlled author mailbox and confirm the receipt arrives; `delivered_at` alone does not prove it did.
+
 Notifications are at-least-once. A false `mail()` result retries approximately hourly, up to five attempts. `delivered_at` records acceptance by the local mail transport, not inbox delivery; inspect bounces separately. After five failed attempts, the row remains for operational review. There is no journal notification replay CLI. If a retry is appropriate after fixing delivery, an operator may reset **only the reviewed row’s** attempts/next-attempt time through the private database interface; expect possible duplicate messages and check invitation expiry first. Authenticated dashboards remain the source for decisions.
 
 **Completion condition:** controlled delivery and bounce handling work and the editor receives queue notices. Coauthor confirmation must not depend on an untested mail configuration.
@@ -383,7 +385,7 @@ If recovery still fails, inspect `last_error`, server connectivity and token sco
 | --- | --- |
 | Stop new author work | Set `JOURNAL_INTAKE_ENABLED=false`; author maintenance requests are also paused |
 | Stop new remote writes | Set `JOURNAL_PUBLISH_ENABLED=false`; inspect/wait for already running workers |
-| Stop queued mail delivery | Set `JOURNAL_NOTIFICATIONS_ENABLED=false`; pending rows remain queued |
+| Stop queued mail delivery | Set `JOURNAL_NOTIFICATIONS_ENABLED=false`; pending rows remain queued. Sign-in codes and submission receipts are still sent |
 | Keep reading available | Keep `JOURNAL_READ_ENABLED=true`, the database healthy and approved/posted file bytes available |
 | Continue private cleanup | Keep maintenance scheduled, even while publishing or mail is paused |
 | Revoke reviewer access | Remove that exact issuer/subject’s grants and revoke the restricted Clerk session as appropriate |

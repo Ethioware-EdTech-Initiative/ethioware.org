@@ -46,3 +46,39 @@ test('an in-flight refresh cannot restore private content after sign-out',async(
   assert.equal(s.w.document.querySelector('#j-workspace').hidden,true);
   assert.equal(s.w.document.querySelector('#j-editor').hidden,true); s.dom.window.close();
 });
+
+test('a submitted manuscript is read-only but its files can still be downloaded', async()=>{
+  const s=await setup(); const id='b'.repeat(32);
+  s.state.files=[{id,filename:'manuscript-abc.pdf',kind:'manuscript'}];
+  s.state.manuscripts=[{id:'a'.repeat(24),revision:1,state:'submitted',versions:[{number:1,state:'submitted'}],decisions:[],draft:{title:'Sent',authors:[],supplements:[],manuscript:id}}];
+  s.w.document.querySelector('#j-refresh').click(); await tick();
+  [...s.w.document.querySelectorAll('#j-paper-list button')].find(b=>b.textContent==='Open manuscript').click(); await tick();
+  assert.equal(s.w.document.querySelector('#j-submit').disabled,true);
+  const own=s.w.document.querySelector('#j-own-files button');
+  assert.equal(own.textContent,'Open manuscript-abc.pdf'); assert.equal(own.disabled,false);
+  const revoked=[]; s.w.URL.createObjectURL=()=>'blob:test'; s.w.URL.revokeObjectURL=u=>revoked.push(u);
+  s.w.fetch=async()=>({ok:true,blob:async()=>new s.w.Blob(['%PDF-'],{type:'application/pdf'})});
+  own.click(); await tick();
+  assert.equal(s.w.document.querySelector('#j-own-files iframe').getAttribute('src'),'blob:test');
+  assert.equal(s.w.document.querySelector('.j-viewer a').download,'manuscript-abc.pdf');
+  s.w.dispatchEvent(new s.w.CustomEvent('ethioware:identity',{detail:{signedIn:false}}));
+  assert.equal(s.w.document.querySelector('#j-own-files').children.length,0); assert.deepEqual(revoked,['blob:test']); s.dom.window.close();
+});
+test('the submission confirmation stays on screen after the workspace reloads', async()=>{
+  const s=await setup(); s.state.languages='English';
+  s.w.fetch=async(url,options)=>{ const body=options.body?JSON.parse(options.body):null;
+    return {ok:true,json:async()=>body?.action==='save'?{success:true,id:'a'.repeat(24),revision:1}:body?.action==='submit'?{success:true,message:'Submission received.'}:{success:true,...s.state}}; };
+  s.w.document.querySelector('#j-new').click(); await tick();
+  s.w.document.querySelector('#j-submit').click(); await tick(); await tick();
+  assert.equal(s.w.document.querySelector('#j-status').textContent,'Submission received.'); s.dom.window.close();
+});
+
+test('the author guidelines offer a formatting prompt that copies in one click', async()=>{
+  const page=execFileSync('php',['-r',"$_SERVER['REQUEST_URI']='/ethioware-journal/author-guidelines'; require 'pages/journal.php';"],{encoding:'utf8'});
+  const dom=new JSDOM(page,{url:'https://ethioware.org/ethioware-journal/author-guidelines',runScripts:'outside-only'}), w=dom.window, copied=[];
+  Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async text=>{copied.push(text);}}});
+  w.eval(fs.readFileSync('assets/js/journal.js','utf8'));
+  w.document.querySelector('#j-copy-prompt').click(); await tick();
+  assert.match(copied[0],/formatting task only/); assert.match(copied[0],/Copy every word exactly/);
+  assert.equal(w.document.querySelector('#j-copy-result').textContent,'Copied.'); dom.window.close();
+});

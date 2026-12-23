@@ -13,7 +13,8 @@ if ($method==='GET') {
 $out=j_tx($db,function()use($db,$input,$action,$who) {
  $reason=ew_text($input,'reason',3000); if (!$reason) ew_fail(422,'reason','Record the reason for this action.');
  if ($action==='verify') {
-  $id=ew_text($input,'id',30); $v=j_one($db,'SELECT * FROM journal_verifications WHERE id=?',[$id]); if (!$v) ew_fail(404,'case','Case not found.');
+  // The queue returns this numeric key as a JSON number; accept it as sent.
+  $id=is_int($input['id']??null)?(string)$input['id']:ew_text($input,'id',30); $v=j_one($db,'SELECT * FROM journal_verifications WHERE id=?',[$id]); if (!$v) ew_fail(404,'case','Case not found.');
   j_one($db,'SELECT id FROM journal_accounts WHERE id=? FOR UPDATE',[$v['account_id']]); $v=j_one($db,'SELECT * FROM journal_verifications WHERE id=? FOR UPDATE',[$id]);
   $state=ew_text($input,'state',24); if (!in_array($state,['verified','clearer_document','declined'],true)||$v['state']!=='pending') ew_fail(409,'state','Choose a decision for a pending case.');
   ew_stmt($db,'UPDATE journal_verifications SET state=?,reason=?,decided_at=NOW() WHERE id=?',[$state,$reason,$id]);
