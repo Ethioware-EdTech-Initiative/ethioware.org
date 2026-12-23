@@ -59,10 +59,16 @@ $out=j_tx($db,function() use($db,$a,$who,$input,$action) {
   if ($d['response']) ew_stmt($db,"INSERT INTO journal_decisions (manuscript_id,version,decision,reason,issuer,subject) VALUES (?,?,'author_response',?,?,?)",[$id,$number,$d['response'],$who['issuer'],$who['user_id']]);
   foreach ($files as $f) ew_stmt($db,'UPDATE journal_files SET expires_at=NULL WHERE id=?',[$f['id']]);
   ew_stmt($db,"UPDATE journal_manuscripts SET state='submitted' WHERE id=?",[$id]); j_audit($db,$who,'submitted',$id.':'.$number);
-  j_notify($db,$who['email'],'Manuscript '.$id.', version '.$number.' received. View your authenticated journal dashboard for updates.');
+  $receipt=j_queue_receipt($db,$who['email'],$d['title'],$id,$number);
   j_notify_editor($db,'Manuscript '.$id.' version '.$number.' is ready for screening.');
-  return ['id'=>$id,'version'=>$number,'message'=>'Submission received. Your manuscript is awaiting editorial screening.'];
+  return ['id'=>$id,'version'=>$number,'message'=>'Submission received. Your manuscript is awaiting editorial screening.','receipt'=>$receipt];
  }
  if ($action==='report') { $message=ew_text($input,'message',3000); if (!$message) ew_fail(422,'message','Describe the acceptance, correction, or withdrawal request.'); j_audit($db,$who,'maintenance_requested',$id); ew_stmt($db,'INSERT INTO journal_decisions (manuscript_id,version,decision,reason,issuer,subject) VALUES (?,0,?,?,?,?)',[$id,'author_request',$message,$who['issuer'],$who['user_id']]); j_notify_editor($db,'A maintenance request for manuscript '.$id.' is ready for review.'); return ['message'=>'Your request is in the editorial history.']; }
  ew_fail(422,'action','Unknown workspace action.');
-}); ew_json(['success'=>true]+$out);
+});
+if (isset($out['receipt'])) {
+ // Sent only once the submission is committed.
+ $out['email_sent']=j_send_receipt($db,$out['receipt']); unset($out['receipt']);
+ $out['message'].=$out['email_sent']?' We sent a confirmation email to '.$who['email'].'.':' We could not send the confirmation email just now; your submission is saved. Keep this manuscript ID: '.$out['id'].'.';
+}
+ew_json(['success'=>true]+$out);

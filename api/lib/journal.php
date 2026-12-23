@@ -79,6 +79,26 @@ function j_submit_errors(array $d, string $email): array {
  if ($d['license']!=='cc-by-4.0') $errors['license']='Choose the publication license.'; return $errors;
 }
 function j_notify(mysqli $db,string $email,string $message): void { ew_stmt($db,'INSERT INTO journal_notifications (recipient,message) VALUES (?,?)',[$email,$message]); }
+/** Plain-text UTF-8 journal mail. True means the local mail transport accepted it, not that it reached an inbox. */
+function j_send_mail(string $email,string $subject,string $message): bool {
+ return mail($email,$subject,wordwrap($message,900),['From'=>'Ethioware Journal <info@ethioware.org>','MIME-Version'=>'1.0','Content-Type'=>'text/plain; charset=UTF-8','Content-Transfer-Encoding'=>'8bit']);
+}
+/** Queue inside the submission transaction, already claimed so maintenance cannot send a second copy while the request sends it. */
+function j_queue_receipt(mysqli $db,string $email,string $title,string $id,int $version): array {
+ $message="We received your submission to Ethioware Journal.\n\nTitle: ".preg_replace('/\s+/',' ',$title)."\nManuscript ID: $id\nVersion: $version\n\nIt is now awaiting editorial screening. This email confirms receipt; it is not an acceptance.\n\nTo follow its status or open the files you submitted, sign in at:\nhttps://ethioware.org/ethioware-journal/dashboard\n\nIf you did not submit this manuscript, contact info@ethioware.org.";
+ ew_stmt($db,'INSERT INTO journal_notifications (recipient,message,attempts,next_attempt_at) VALUES (?,?,1,DATE_ADD(NOW(),INTERVAL 1 HOUR))',[$email,$message]);
+ return ['row'=>$db->insert_id,'email'=>$email,'message'=>$message];
+}
+/** Call after commit. A mail or bookkeeping problem must never turn a saved submission into an error. */
+function j_send_receipt(mysqli $db,array $receipt): bool {
+ $sent=false;
+ try {
+  $sent=j_send_mail($receipt['email'],'We received your Ethioware Journal submission',$receipt['message']);
+  // A refused message becomes due at once, so maintenance retries it when notifications are enabled.
+  ew_stmt($db,$sent?'UPDATE journal_notifications SET delivered_at=NOW() WHERE id=?':'UPDATE journal_notifications SET next_attempt_at=NOW() WHERE id=?',[$receipt['row']]);
+ } catch (Throwable $e) { error_log('journal receipt row='.$receipt['row'].' exception='.get_class($e)); }
+ return $sent;
+}
 function j_public_snapshot(array $s): array {
  foreach ($s['authors'] as &$a) unset($a['email']); unset($a);
  foreach (['corresponding_email','response'] as $key) unset($s[$key]); return $s;

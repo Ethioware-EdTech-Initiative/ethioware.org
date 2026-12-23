@@ -43,8 +43,11 @@ function j_staff(mysqli $db,string $permission): array {
   config={**os.environ,'PUBLIC_ALLOWED_ORIGINS':origin,'JOURNAL_READ_ENABLED':'true','JOURNAL_INTAKE_ENABLED':'true','JOURNAL_POLICY_APPROVED':'true','JOURNAL_ABANDONED_DAYS':'7','JOURNAL_GUARDIAN_CONTACT':'info@ethioware.org','JOURNAL_LANGUAGES':'English','JOURNAL_LICENSE':'cc-by-4.0','JOURNAL_PRIVATE_STORAGE':str(storage),'JOURNAL_ZENODO_ENV':'production','JOURNAL_PUBLISH_ENABLED':'true','JOURNAL_ZENODO_PRODUCTION_TOKEN':'synthetic-test-token','ETHIOWARE_SITE_ROOT':str(site)}
   (site/'router.php').write_text("<?php if(str_starts_with($_SERVER['REQUEST_URI'],'/ethioware-journal')) {require __DIR__.'/pages/journal.php'; return true;} return false;")
   log=open(Path(tmp)/'php.log','w+')
-  mail=Path(tmp)/'mail.txt'
-  command=['php','-d','upload_max_filesize=20M','-d','post_max_size=21M','-d','sendmail_path=/bin/cat > '+str(mail),'-S','127.0.0.1:'+str(httpport),'-t',str(site),str(site/'router.php')]
+  mail=Path(tmp)/'mail.txt'; outbox=Path(tmp)/'outbox.txt'; outbox.write_text(''); mail_down=Path(tmp)/'mail-down'
+  # Stand-in transport: keeps the latest message and a running outbox, and refuses mail while mail_down exists.
+  sender=Path(tmp)/'sendmail.sh'; sender.write_text(f'test -e "{mail_down}" && exit 1\ncat > "{mail}"\ncat "{mail}" >> "{outbox}"\n')
+  sendmail='sendmail_path=/bin/sh '+str(sender)
+  command=['php','-d','upload_max_filesize=20M','-d','post_max_size=21M','-d',sendmail,'-S','127.0.0.1:'+str(httpport),'-t',str(site),str(site/'router.php')]
   server=subprocess.Popen(command,env=config,stdout=log,stderr=log)
   def req(path,body=None,user='one',staff='',method=None,content_type=None,cookie=None):
    data=json.dumps(body).encode() if isinstance(body,dict) else body
@@ -87,7 +90,10 @@ function j_staff(mysqli $db,string $permission): array {
   assert post({'action':'save','draft':draft},user='two')[0]==422 # stolen file reference
   assert post({'action':'submit','id':mid})[0]==403 # verification pending
   case=sql('SELECT MAX(id) FROM journal_verifications;')
-  assert review({'action':'verify','id':case,'state':'verified','reason':'Synthetic current term evidence'})[0]==200
+  # The browser returns the numeric id exactly as the queue sent it.
+  queued=req('/api/journal/reviewer.php?action=verifications',staff='editor')[1]['cases'][0]['id']
+  assert queued==int(case)
+  assert review({'action':'verify','id':queued,'state':'verified','reason':'Synthetic current term evidence'})[0]==200
   # External coauthors approve exactly one saved draft using verified identity and an expiring secret.
   co={**draft,'authors':draft['authors']+[{'name':'External author','affiliation':'Other School','email':'two@example.org'}]}
   code,extra=post({'action':'save','draft':co}); assert code==200,extra; coid=extra['id']
@@ -109,14 +115,31 @@ function j_staff(mysqli $db,string $permission): array {
   code,data=post({'action':'save','id':mid,'revision':rev,'draft':bad}); assert code==200,data; rev=data['revision']
   assert post({'action':'submit','id':mid})[0]==422
   code,data=post({'action':'save','id':mid,'revision':rev,'draft':draft}); rev=data['revision']; assert code==200,data
-  assert post({'action':'submit','id':mid})[0]==200
-  assert post({'action':'submit','id':mid})[0]==200
+  code,data=post({'action':'submit','id':mid}); assert code==200 and data['email_sent'] is True and 'receipt' not in data and 'one@example.org' in data['message'],data
+  sent=outbox.read_text()
+  assert sent.count('We received your submission')==1 and 'To: one@example.org' in sent and 'Manuscript ID: '+mid in sent and 'Title: Synthetic discovery' in sent and 'charset=UTF-8' in sent
+  receipt_row="SELECT CONCAT(attempts,':',delivered_at IS NOT NULL) FROM journal_notifications WHERE recipient='one@example.org' AND message LIKE '%Version: {}%';"
+  assert sql(receipt_row.format(1))=='1:1'
+  code,data=post({'action':'submit','id':mid}); assert code==200 and 'email_sent' not in data
+  assert outbox.read_text()==sent # no second receipt
   assert sql('SELECT COUNT(*) FROM journal_versions;')=='1'
+  # The submitted file opens for its author and for review staff, and for nobody else.
+  code,_,headers=req('/api/journal/file.php?id='+manuscript); assert code==200 and headers['Content-Disposition'].startswith('attachment')
+  assert req('/api/journal/file.php?id='+manuscript+'&staff=1',staff='editor')[0]==200
+  assert req('/api/journal/file.php?id='+manuscript,user='two')[0]==403
+  assert req('/api/journal/file.php?id='+manuscript,user='')[0]==401
+  assert req('/api/journal/file.php?id='+manuscript+'&staff=1',staff='unrelated')[0]==403
   assert post({'action':'save','id':mid,'revision':rev,'draft':draft})[0]==409
   assert review({'action':'decision','id':mid,'version':1,'decision':'revisions','reason':'Clarify methods'})[0]==200
   draft['response']='Methods clarified.'
   code,data=post({'action':'save','id':mid,'revision':rev,'draft':draft}); rev=data['revision']; assert code==200,data
-  assert post({'action':'submit','id':mid})[0]==200
+  # A mail outage keeps the submission and leaves the receipt due for the maintenance job.
+  mail_down.write_text('')
+  code,data=post({'action':'submit','id':mid}); assert code==200 and data['email_sent'] is False and 'submission is saved' in data['message'],data
+  assert sql(receipt_row.format(2))=='1:0' and sql('SELECT COUNT(*) FROM journal_versions;')=='2'
+  mail_down.unlink()
+  retry=subprocess.run(['php','-d',sendmail,str(site/'scripts/journal-maintenance.php')],env={**config,'JOURNAL_NOTIFICATIONS_ENABLED':'true'},capture_output=True,text=True); assert retry.returncode==0,retry.stderr
+  assert sql(receipt_row.format(2))=='2:1' and 'Version: 2' in outbox.read_text()
   approve={'action':'decision','id':mid,'version':2,'decision':'approved','reason':'Suitable preprint'}
   assert review(approve)[0]==200
   assert review(approve)[0]==409 and sql('SELECT COUNT(*) FROM journal_jobs;')=='1'
@@ -171,7 +194,7 @@ function j_remote(string $method,string $url,string $token,$body=null,?string $f
   assert req('/api/journal/download.php?article='+mid+'&version=2',user='')[0]==200
   maintenance=subprocess.run(['php',str(site/'scripts/journal-maintenance.php')],env=config,capture_output=True,text=True); assert maintenance.returncode==0,maintenance.stderr
   assert not (storage/transcript).exists() and (storage/manuscript).exists()
-  print('Journal DB/HTTP tests passed: migration replay, consent, upload validation, private access/audit, grant denial, eligibility, revision conflicts, immutable submissions, revision loop, unique approval, timeout reconciliation without duplicate deposit, public HTML/citations/search, persistent download, deletion and retention cleanup')
+  print('Journal DB/HTTP tests passed: submission receipt and mail-outage retry, submitted-file access, migration replay, consent, upload validation, private access/audit, grant denial, eligibility, revision conflicts, immutable submissions, revision loop, unique approval, timeout reconciliation without duplicate deposit, public HTML/citations/search, persistent download, deletion and retention cleanup')
   server.terminate(); server.wait(timeout=5)
   import base64, hmac, struct
   totp_secret=base64.b32encode(os.urandom(20)).decode()

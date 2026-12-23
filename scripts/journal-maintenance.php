@@ -18,6 +18,6 @@ try {
  ew_stmt($db,'DELETE FROM journal_confirmations WHERE expires_at<=NOW()');
  if (ew_enabled('JOURNAL_NOTIFICATIONS_ENABLED')) foreach (j_all($db,'SELECT * FROM journal_notifications WHERE delivered_at IS NULL AND attempts<5 AND next_attempt_at<=NOW() ORDER BY id LIMIT 20') as $n) {
   ew_stmt($db,'UPDATE journal_notifications SET attempts=attempts+1,next_attempt_at=DATE_ADD(NOW(),INTERVAL 1 HOUR) WHERE id=?',[$n['id']]);
-  if (mail($n['recipient'],'Ethioware Journal update',$n['message'],['From'=>'Ethioware Journal <info@ethioware.org>'])) ew_stmt($db,'UPDATE journal_notifications SET delivered_at=NOW() WHERE id=?',[$n['id']]);
+  if (j_send_mail($n['recipient'],'Ethioware Journal update',$n['message'])) ew_stmt($db,'UPDATE journal_notifications SET delivered_at=NOW() WHERE id=?',[$n['id']]);
  }
 } finally { ew_stmt($db,"SELECT RELEASE_LOCK('ethioware-journal-maintenance')"); }
