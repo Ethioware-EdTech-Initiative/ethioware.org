@@ -72,3 +72,13 @@ test('the submission confirmation stays on screen after the workspace reloads', 
   s.w.document.querySelector('#j-submit').click(); await tick(); await tick();
   assert.equal(s.w.document.querySelector('#j-status').textContent,'Submission received.'); s.dom.window.close();
 });
+
+test('the author guidelines offer a formatting prompt that copies in one click', async()=>{
+  const page=execFileSync('php',['-r',"$_SERVER['REQUEST_URI']='/ethioware-journal/author-guidelines'; require 'pages/journal.php';"],{encoding:'utf8'});
+  const dom=new JSDOM(page,{url:'https://ethioware.org/ethioware-journal/author-guidelines',runScripts:'outside-only'}), w=dom.window, copied=[];
+  Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async text=>{copied.push(text);}}});
+  w.eval(fs.readFileSync('assets/js/journal.js','utf8'));
+  w.document.querySelector('#j-copy-prompt').click(); await tick();
+  assert.match(copied[0],/formatting task only/); assert.match(copied[0],/Copy every word exactly/);
+  assert.equal(w.document.querySelector('#j-copy-result').textContent,'Copied.'); dom.window.close();
+});

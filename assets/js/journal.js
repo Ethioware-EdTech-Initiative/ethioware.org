@@ -12,6 +12,11 @@
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   function say(message, error = false) { if (!status) return; status.textContent = message; status.className = error ? 'j-error' : 'j-notice'; }
   function fail(error) { say(error.message || 'This request could not be completed. Try again.', true); }
+  $('#j-copy-prompt')?.addEventListener('click', async () => {
+    const prompt = $('#j-ai-prompt'), result = $('#j-copy-result');
+    try { await navigator.clipboard.writeText(prompt.value); result.textContent = 'Copied.'; }
+    catch (_) { prompt.focus(); prompt.select(); result.textContent = 'Press Ctrl+C (or Command+C) to copy the selected text.'; }
+  });
   const theme = $('#j-theme');
   try { document.body.classList.toggle('dark-theme', localStorage.getItem('selected-theme') === 'dark'); } catch (_) { /* Theme works without storage. */ }
   theme?.addEventListener('click', () => { const dark = document.body.classList.toggle('dark-theme'); theme.setAttribute('aria-pressed', String(dark)); try { localStorage.setItem('selected-theme', dark ? 'dark' : 'light'); } catch (_) { /* Optional preference. */ } });
