@@ -1,5 +1,7 @@
 # Ethioware Journal implementation plan
 
+> **Changed 2026-12-25:** enrollment verification and transcript collection were removed. Students sign in by email and submit directly. Parts of this plan that describe verification are historical.
+
 **Target:** `https://ethioware.org/ethioware-journal` in the existing Ethioware website repository.
 **Editorial owner:** Anteneh Yimmam, Education Lead.
 **Status:** Design and implementation handoff, 22 November 2026. Routes, tables, roles, and jobs described as proposed below still need to be built. Production credentials and DOIs are issued during rollout.
