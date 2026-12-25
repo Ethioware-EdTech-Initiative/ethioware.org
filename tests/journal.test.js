@@ -82,3 +82,24 @@ test('the author guidelines offer a formatting prompt that copies in one click',
   assert.match(copied[0],/formatting task only/); assert.match(copied[0],/Copy every word exactly/);
   assert.equal(w.document.querySelector('#j-copy-result').textContent,'Copied.'); dom.window.close();
 });
+
+test('students can submit without an enrollment step and see the common questions', async()=>{
+  const s=await setup(), d=s.w.document;
+  assert.equal(d.querySelector('#j-onboarding'),null); assert.equal(d.querySelector('input[type=file][name=transcript]'),null);
+  assert.equal(/transcript/i.test(d.querySelector('#j-workspace').textContent),false);
+  const questions=[...d.querySelectorAll('.j-faq summary')].map(n=>n.textContent);
+  assert.ok(questions.includes('Who can submit?')); assert.ok(questions.includes('How do I know my paper arrived?'));
+  assert.equal(d.querySelector('.j-faq a[href$="manuscript-template.docx"]')!==null,true);
+  assert.equal(d.querySelector('.j-faq').closest('#j-workspace'),null); // readable before signing in
+  s.dom.window.close();
+});
+
+test('a new student with no saved name can save a draft before typing it', async()=>{
+  const s=await setup(); s.state.account={full_name:'',school:''};
+  s.w.document.querySelector('#j-refresh').click(); await tick(); s.w.document.querySelector('#j-new').click(); await tick();
+  const form=s.w.document.querySelector('#j-draft'), submit=()=>form.dispatchEvent(new s.w.Event('submit',{bubbles:true,cancelable:true}));
+  submit(); await tick();
+  assert.deepEqual(s.calls.filter(c=>c.body?.action==='save').at(-1).body.draft.authors,[]);
+  s.w.document.querySelector('[data-author-field=name]').value='New Student'; submit(); await tick();
+  assert.equal(s.calls.filter(c=>c.body?.action==='save').at(-1).body.draft.authors[0].email,'one@example.org'); s.dom.window.close();
+});

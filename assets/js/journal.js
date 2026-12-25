@@ -78,7 +78,7 @@
     const form = $('#j-draft'), d = {};
     for (const key of ['title', 'abstract', 'subject', 'keywords', 'ethics', 'conflicts', 'response', 'corresponding_email', 'manuscript', 'license']) d[key] = form.elements[key].value;
     for (const key of ['originality', 'authorship', 'posting_authorization']) d[key] = form.elements[key].checked;
-    d.authors = $$('.j-author-row').map(row => Object.fromEntries($$('[data-author-field]', row).map(i => [i.dataset.authorField, i.value]))).filter(a => a.name || a.email || a.affiliation);
+    d.authors = $$('.j-author-row').map(row => Object.fromEntries($$('[data-author-field]', row).map(i => [i.dataset.authorField, i.value]))).filter(a => a.name || a.affiliation || (a.email && a.email !== state.email)); // the prefilled row is not an author until named, so drafts can save first
     d.supplements = $$('[name=supplements]:checked').map(n => n.value); return d;
   }
   function edit(p) {
@@ -115,8 +115,6 @@
   function scheduleSave() { clearTimeout(autosave); autosave = setTimeout(() => save().catch(fail), 1500); }
   async function refresh() {
     const epoch = identityEpoch, next = await api('workspace.php'); if (epoch !== identityEpoch) return; state = next; $('#j-workspace').hidden = false; if (emailAuth) emailAuth.hidden = true; else $('#j-signin').hidden = true;
-    $('#j-onboarding').elements.full_name.value = state.account.full_name || ''; $('#j-onboarding').elements.school.value = state.account.school || '';
-    $('#j-verification-status').textContent = state.verification ? state.verification.state + (state.verification.reason ? ': ' + state.verification.reason : '') : 'No enrollment verification submitted.';
     if (!state.intake_enabled) say('Journal intake is currently paused. Posted research remains available.');
     const list = $('#j-paper-list'); list.replaceChildren();
     if (!state.manuscripts.length) list.append(el('p', 'No manuscripts yet. Start a draft below.'));
@@ -155,7 +153,6 @@
     $('#j-add-author').addEventListener('click', () => addAuthor());
     $('#j-draft').addEventListener('input', scheduleSave); $('#j-draft').addEventListener('change', scheduleSave);
     $('#j-draft').addEventListener('submit', e => { e.preventDefault(); save().then(() => say('Draft saved.')).catch(fail); });
-    $('#j-onboarding').addEventListener('submit', async e => { e.preventDefault(); const f = e.currentTarget, b = $('[type=submit]', f); b.disabled = true; try { const file = await upload(f.elements.transcript.files[0], 'transcript'); const out = await api('workspace.php', {action: 'onboard', full_name: f.elements.full_name.value, school: f.elements.school.value, consent: f.elements.consent.checked, file_id: file.id}); say(out.message); f.elements.transcript.value = ''; await refresh(); } catch (error) { fail(error); } finally { b.disabled = false; } });
     for (const kind of ['manuscript', 'supplement']) $('#j-' + kind + '-upload').addEventListener('change', async e => { const input = e.target; input.disabled = true; clearTimeout(autosave); try { const d = draft(), f = await upload(input.files[0], kind); state.files.unshift(f); if (kind === 'manuscript') d.manuscript = f.id; else d.supplements.push(f.id); renderFiles(d); await save(); say('File uploaded and draft saved.'); } catch (error) { fail(error); } finally { input.value = ''; input.disabled = false; } });
     for (const [id, action] of [['j-invite', 'invite'], ['j-submit', 'submit']]) $('#' + id).addEventListener('click', async e => { const b = e.target; b.disabled = true; try { await save(); const r = await api('workspace.php', {action, id: selected}); say(r.message); if (action === 'submit') { $('#j-editor').hidden = true; await refresh(); say(r.message); status.focus(); } } catch (error) { fail(error); } finally { b.disabled = false; } });
     $('#j-preview').addEventListener('click', () => { const d = draft(), box = $('#j-public-preview'); box.replaceChildren(el('h2', 'Public preview'), el('p', 'Preprint · Not peer reviewed', 'j-label'), el('h3', d.title), el('p', d.authors.map(a => a.name + ' · ' + a.affiliation).join('; ')), el('p', d.abstract), el('p', 'Ethics: ' + d.ethics), el('p', 'Competing interests: ' + d.conflicts), el('p', 'License: ' + d.license)); for (const id of [d.manuscript, ...d.supplements]) { const f = state.files.find(f => f.id === id); if (f) fileButton('Preview ' + f.filename, id, false, f.filename, box); } box.hidden = false; });
@@ -197,7 +194,7 @@
   }
   async function script(src) { return new Promise((resolve, reject) => { const s = el('script'); s.src = src; s.crossOrigin = 'anonymous'; s.onload = resolve; s.onerror = reject; document.head.append(s); }); }
   async function queue(name) {
-    const data = await api('reviewer.php?action=' + name), box = $('#j-queue'); closeViewer(); box.replaceChildren(el('h2', name === 'verifications' ? 'Student verification' : 'Manuscript review'));
+    const data = await api('reviewer.php?action=' + name), box = $('#j-queue'); closeViewer(); box.replaceChildren(el('h2', name === 'verifications' ? 'Earlier enrollment requests' : 'Manuscript review'));
     if (!(data.cases || data.manuscripts).length) box.append(el('p', 'No items in this queue.'));
     for (const c of data.cases || []) {
       const card = el('section', undefined, 'j-panel'); card.append(el('h3', c.full_name), el('p', c.school)); fileButton('Open private transcript', c.file_id, true, '', card);
@@ -232,7 +229,7 @@
     const show = step => { send.hidden = step !== 'send'; verify.hidden = step !== 'verify'; totp.hidden = step !== 'totp'; adminAuth.hidden = step === 'done'; $('#j-reviewer').hidden = step !== 'done'; };
     async function enter() {
       const s = await emailRequest();
-      if (s.admin_verified) { show('done'); await queue('verifications'); }
+      if (s.admin_verified) { show('done'); await queue('manuscripts'); }
       else if (s.signed_in && s.admin) show('totp');
       else if (s.signed_in) { show('send'); say('This account is not the journal administrator. Sign out, then use the administrator email.', true); }
       else show('send');
@@ -254,8 +251,8 @@
   } else if (page === '/reviewer') {
     $('#j-staff-signin').addEventListener('click', async () => { try {
       const r = await fetch('/api/journal/staff-config.php', {cache: 'no-store'}), c = await r.json(); if (!c.enabled) throw new Error('Restricted staff sign-in is not configured.');
-      if (!staff) { await script(c.ui_url); const s = el('script'); s.dataset.clerkPublishableKey = c.publishable_key; s.src = c.script_url; s.crossOrigin = 'anonymous'; await new Promise((resolve, reject) => { s.onload = resolve; s.onerror = reject; document.head.append(s); }); staff = window.Clerk; await staff.load({ui: {ClerkUI: window.__internal_ClerkUICtor}}); staff.addListener(async data => { $('#j-reviewer').hidden = !data.user; if (data.user) await queue('verifications').catch(fail); else $('#j-queue').replaceChildren(); }); }
-      if (!staff.user) staff.openSignIn({forceRedirectUrl: location.href}); else { $('#j-reviewer').hidden = false; await queue('verifications'); }
+      if (!staff) { await script(c.ui_url); const s = el('script'); s.dataset.clerkPublishableKey = c.publishable_key; s.src = c.script_url; s.crossOrigin = 'anonymous'; await new Promise((resolve, reject) => { s.onload = resolve; s.onerror = reject; document.head.append(s); }); staff = window.Clerk; await staff.load({ui: {ClerkUI: window.__internal_ClerkUICtor}}); staff.addListener(async data => { $('#j-reviewer').hidden = !data.user; if (data.user) await queue('manuscripts').catch(fail); else $('#j-queue').replaceChildren(); }); }
+      if (!staff.user) staff.openSignIn({forceRedirectUrl: location.href}); else { $('#j-reviewer').hidden = false; await queue('manuscripts'); }
     } catch (e) { fail(e); } });
     for (const b of $$('[data-queue]')) b.addEventListener('click', () => queue(b.dataset.queue).catch(fail));
     $('#j-staff-signout').addEventListener('click', async () => { await staff.signOut(); location.reload(); });

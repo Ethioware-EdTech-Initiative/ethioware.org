@@ -11,8 +11,8 @@ Assign a deployment operator and Anteneh Yimmam, Education Lead, as editorial ow
 | Input | Required decision or evidence |
 | --- | --- |
 | Reviewer | Confirmed staff email, restricted Clerk issuer and verified `user_…` subject; private invitation completed; MFA tested |
-| Student policy | Approved `journal-2026-11-22` privacy wording and consent notice, or a reviewed code/content update establishing a different revision |
-| Transcript recency | Current or most recently completed school term |
+| Student policy | Approved `journal-2026-12-25` privacy wording and consent notice, or a reviewed code/content update establishing a different revision |
+| Eligibility | High-school students, self-declared on submission; no enrollment verification (changed 2026-12-25) |
 | Retention | Decision-based expiry no later than 30 days; maximum pending-file lifetime 90 days; approved abandoned-upload expiry of 1–90 days |
 | Guardian process | Approved contact address/process, owner and identity-verification procedure |
 | Publishing terms | Supported languages and approval of CC BY 4.0, currently the only implemented submission license |
@@ -106,7 +106,6 @@ Confirm these are the **web** values, not only CLI values. Allow the same reques
 
 | Purpose | Implemented limits |
 | --- | --- |
-| Transcript | One PDF, PNG, JPG or JPEG; at most 5 MiB |
 | Manuscript | One PDF; at most 20 MiB |
 | Supplements | Up to five selected files; each at most 20 MiB; PDF, CSV, TXT, PNG or JPG |
 | Multipart request | One file per request; body bounded to 21 MiB |
@@ -267,10 +266,10 @@ Enable the staging policy/intake gates only after setting the approved configura
 | 1 | Open root, archive, policies and guidelines directly; search/filter; test keyboard, mobile and both themes | Usable pages, shareable filter URLs and clear empty results |
 | 2 | Request the root with trailing slash and an unknown article | 301 to slashless root; real 404 for unknown article |
 | 3 | Sign up a synthetic student, verify email and test recovery | Verified identity; no mandatory general-preferences enrollment |
-| 4 | Submit a synthetic transcript with consent | Policy revision/time recorded; verification queue populated |
-| 5 | Save a draft before verification; try to submit | Draft saves; submission rejected until enrollment is verified |
+| 4 | Open the submission page signed out and signed in | No transcript or enrollment step; FAQ and template link visible |
+| 5 | Save a complete draft and submit it | Submission accepted without enrollment verification; policy revision/time recorded |
 | 6 | Try another student’s files/draft and staff actions | Access denied; no private content exposed |
-| 7 | As Anteneh, preview transcript and request a clearer copy; student resubmits; verify | Private no-store delivery, access audit, visible decision and next action |
+| 7 | As Anteneh, open the manuscript in Manuscript review | Private no-store delivery and access audit |
 | 8 | Upload wrong type/oversized files; omit declarations or coauthor approval | Actionable rejection; no successful submission receipt |
 | 9 | Invite controlled coauthor; inspect all selected content; confirm; edit the draft | Confirmation works for the exact draft; edit requires a fresh confirmation |
 | 10 | Submit → request revisions → save response/new revision → resubmit → approve | Immutable numbered snapshots and one publication job for the approved version |

@@ -72,12 +72,15 @@ function j_staff(mysqli $db,string $permission): array {
    for k,v in [('kind',kind),('consent','true' if consent else 'false')]:body+=f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
    body+=f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="test.{ext}"\r\nContent-Type: application/pdf\r\n\r\n'.encode()+contents+f'\r\n--{boundary}--\r\n'.encode()
    return req('/api/journal/upload.php',body,user=user,content_type='multipart/form-data; boundary='+boundary)
-  assert upload('transcript',consent=False)[0]==422
-  code,data,_=upload('transcript'); assert code==200,data; transcript=data['file']['id']
+  # Enrollment verification is gone: no transcript is accepted and no onboarding action exists.
+  assert upload('transcript')[0]==422
   assert upload('manuscript',b'not a pdf')[0]==422
   code,data,_=upload('manuscript'); assert code==200,data; manuscript=data['file']['id']
-  assert post({'action':'onboard','full_name':'Test','school':'School','file_id':transcript,'consent':False})[0]==422
-  assert post({'action':'onboard','full_name':'Test','school':'School','file_id':transcript,'consent':True})[0]==200
+  assert post({'action':'onboard','full_name':'Test','school':'School','consent':True})[0]!=200
+  assert 'verification' not in req('/api/journal/workspace.php')[1]
+  # Transcripts collected earlier stay private, reviewable by staff and subject to cleanup.
+  transcript='e'*32; (storage/transcript).write_bytes(b'%PDF-synthetic'); digest=hashlib.sha256(b'%PDF-synthetic').hexdigest()
+  sql("INSERT INTO journal_files (id,account_id,kind,filename,mime,bytes,sha256,expires_at) SELECT '"+transcript+"',id,'transcript','verification.pdf','application/pdf',14,'"+digest+"',DATE_ADD(NOW(),INTERVAL 90 DAY) FROM journal_accounts WHERE subject='one';")
   assert req('/api/journal/file.php?id='+transcript)[0]==403
   assert req('/api/journal/file.php?id='+manuscript,user='two')[0]==403
   assert req('/api/journal/reviewer.php?action=verifications',staff='unrelated')[0]==403
@@ -88,12 +91,7 @@ function j_staff(mysqli $db,string $permission): array {
   code,data=post({'action':'save','draft':draft}); assert code==200,data; mid=data['id']; rev=data['revision']
   assert post({'action':'save','id':mid,'revision':rev,'draft':draft},user='two')[0]==404
   assert post({'action':'save','draft':draft},user='two')[0]==422 # stolen file reference
-  assert post({'action':'submit','id':mid})[0]==403 # verification pending
-  case=sql('SELECT MAX(id) FROM journal_verifications;')
-  # The browser returns the numeric id exactly as the queue sent it.
-  queued=req('/api/journal/reviewer.php?action=verifications',staff='editor')[1]['cases'][0]['id']
-  assert queued==int(case)
-  assert review({'action':'verify','id':queued,'state':'verified','reason':'Synthetic current term evidence'})[0]==200
+  assert sql("SELECT COUNT(*) FROM journal_accounts WHERE consent_at IS NOT NULL;")=='0'
   # External coauthors approve exactly one saved draft using verified identity and an expiring secret.
   co={**draft,'authors':draft['authors']+[{'name':'External author','affiliation':'Other School','email':'two@example.org'}]}
   code,extra=post({'action':'save','draft':co}); assert code==200,extra; coid=extra['id']
@@ -123,6 +121,9 @@ function j_staff(mysqli $db,string $permission): array {
   code,data=post({'action':'submit','id':mid}); assert code==200 and 'email_sent' not in data
   assert outbox.read_text()==sent # no second receipt
   assert sql('SELECT COUNT(*) FROM journal_versions;')=='1'
+  # An account that never verified enrollment can submit, and submitting records its consent.
+  assert sql('SELECT COUNT(*) FROM journal_verifications;')=='0'
+  assert sql("SELECT policy_revision FROM journal_accounts WHERE subject='one' AND consent_at IS NOT NULL;")=='journal-2026-12-25'
   # The submitted file opens for its author and for review staff, and for nobody else.
   code,_,headers=req('/api/journal/file.php?id='+manuscript); assert code==200 and headers['Content-Disposition'].startswith('attachment')
   assert req('/api/journal/file.php?id='+manuscript+'&staff=1',staff='editor')[0]==200
@@ -194,7 +195,7 @@ function j_remote(string $method,string $url,string $token,$body=null,?string $f
   assert req('/api/journal/download.php?article='+mid+'&version=2',user='')[0]==200
   maintenance=subprocess.run(['php',str(site/'scripts/journal-maintenance.php')],env=config,capture_output=True,text=True); assert maintenance.returncode==0,maintenance.stderr
   assert not (storage/transcript).exists() and (storage/manuscript).exists()
-  print('Journal DB/HTTP tests passed: submission receipt and mail-outage retry, submitted-file access, migration replay, consent, upload validation, private access/audit, grant denial, eligibility, revision conflicts, immutable submissions, revision loop, unique approval, timeout reconciliation without duplicate deposit, public HTML/citations/search, persistent download, deletion and retention cleanup')
+  print('Journal DB/HTTP tests passed: submission receipt and mail-outage retry, submitted-file access, migration replay, consent, upload validation, private access/audit, grant denial, revision conflicts, submission without enrollment verification, immutable submissions, revision loop, unique approval, timeout reconciliation without duplicate deposit, public HTML/citations/search, persistent download, deletion and retention cleanup')
   server.terminate(); server.wait(timeout=5)
   import base64, hmac, struct
   totp_secret=base64.b32encode(os.urandom(20)).decode()

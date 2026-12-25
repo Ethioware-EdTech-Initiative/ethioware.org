@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/profile.php';
 require_once __DIR__ . '/journal-auth.php';
-const J_POLICY = 'journal-2026-11-22';
+const J_POLICY = 'journal-2026-12-25';
 const J_SUBJECTS = ['Computing','Engineering','Natural sciences','Mathematics','Social sciences','Humanities'];
 function j_one(mysqli $db, string $sql, array $args = []): ?array { return ew_stmt($db,$sql,$args)->get_result()->fetch_assoc(); }
 function j_all(mysqli $db, string $sql, array $args = []): array { return ew_stmt($db,$sql,$args)->get_result()->fetch_all(MYSQLI_ASSOC); }
@@ -73,7 +73,7 @@ function j_files(mysqli $db, array $d, array $a): array {
 }
 function j_submit_errors(array $d, string $email): array {
  $errors=[]; foreach (['title','abstract','subject','manuscript','ethics','conflicts'] as $key) if (empty($d[$key])) $errors[$key]='Complete this field (use “None” when applicable).';
- if (!count($d['authors']) || !in_array($email,array_column($d['authors'],'email'),true)) $errors['authors']='Include yourself using your verified account email.';
+ if (!count($d['authors']) || !in_array($email,array_column($d['authors'],'email'),true)) $errors['authors']='Add yourself as an author: your name and the email you signed in with.';
  if (!in_array($d['corresponding_email'],array_column($d['authors'],'email'),true)) $errors['corresponding_email']='Select a listed author.';
  foreach (['originality','authorship','posting_authorization'] as $key) if (!$d[$key]) $errors[$key]='Explicit confirmation is required.';
  if ($d['license']!=='cc-by-4.0') $errors['license']='Choose the publication license.'; return $errors;
