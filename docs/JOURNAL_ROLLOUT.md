@@ -279,6 +279,14 @@ Enable the staging policy/intake gates only after setting the approved configura
 | 14 | Delete synthetic account; run scheduled maintenance | Private data redacted, expired files removed, minimum audit/approved scholarly obligations preserved |
 | 15 | Confirm staging headers and private response caching | Staging noindex; private no-store; no private offline cache or analytics capture |
 
+Without a staging server, rehearse the publisher itself from any computer with PHP and MariaDB:
+
+```sh
+python3 scripts/journal-zenodo-rehearsal.py
+```
+
+It asks for a sandbox token, publishes two versions of a made-up paper to `sandbox.zenodo.org` with the real worker and a throwaway database, and reports `PASSED` or the job's error. It reads no server configuration and does not cover cPanel, cron or the public article page.
+
 Sandbox versions are intentionally private on Ethioware. Validate public article rendering, production-prefix citation exports, old-version downloads and verified publisher buttons using the disposable database/transport suite; verify the real production behavior with the **first genuinely approved production paper**, rather than creating a dummy production DOI.
 
 From the release checkout, run:

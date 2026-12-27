@@ -12,15 +12,21 @@ function j_remote(string $method,string $url,string $token,$body=null,?string $f
  if ($file!==null) { $handle=fopen($file,'rb'); $options[CURLOPT_UPLOAD]=true; $options[CURLOPT_INFILE]=$handle; $options[CURLOPT_INFILESIZE]=filesize($file); $headers[]='Content-Type: application/octet-stream'; }
  elseif ($body!==null) { $headers[]='Content-Type: application/json'; $options[CURLOPT_POSTFIELDS]=json_encode($body,JSON_THROW_ON_ERROR); }
  $options[CURLOPT_HTTPHEADER]=$headers; curl_setopt_array($ch,$options); $raw=curl_exec($ch); $code=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE); if ($handle) fclose($handle);
- if ($raw===false||$code<200||$code>=300) throw new RuntimeException('remote_unconfirmed');
+ if ($raw===false) throw new RuntimeException('remote_unconfirmed');
+ if ($code<200||$code>=300) throw new RuntimeException('remote_http_'.$code);
  return json_decode($raw,true)?:[];
 }
+// Zenodo stores personal names as "Family, Given" and may add the space itself.
+function j_names(array $creators): array {
+ return array_map(fn($n)=>implode(', ',array_filter(array_map('trim',explode(',',(string)$n,2)),'strlen')),array_column($creators,'name'));
+}
 function j_verify_deposit(array $remote,array $d,array $metadata): void {
- if (($remote['metadata']['title']??'')!==$metadata['title'] || ($remote['metadata']['notes']??'')!==$metadata['notes'] || ($remote['metadata']['license']??'')!==$metadata['license'] || array_column($remote['metadata']['creators']??[],'name')!==array_column($metadata['creators'],'name')) throw new RuntimeException('remote_metadata');
+ if (($remote['metadata']['title']??'')!==$metadata['title'] || ($remote['metadata']['notes']??'')!==$metadata['notes'] || ($remote['metadata']['license']??'')!==$metadata['license'] || j_names($remote['metadata']['creators']??[])!==j_names($metadata['creators'])) throw new RuntimeException('remote_metadata');
  $expected=[];
- foreach ($d['files'] as $f) { $path=j_file_path($f['id']); if (!is_file($path)||!hash_equals($f['sha256'],hash_file('sha256',$path))) throw new RuntimeException('file_checksum'); $expected[$f['filename']]='md5:'.hash_file('md5',$path); }
+ foreach ($d['files'] as $f) { $path=j_file_path($f['id']); if (!is_file($path)||!hash_equals($f['sha256'],hash_file('sha256',$path))) throw new RuntimeException('file_checksum'); $expected[$f['filename']]=hash_file('md5',$path); }
  if (count($remote['files']??[])!==count($expected)) throw new RuntimeException('remote_file_count');
- foreach ($remote['files'] as $f) if (($expected[$f['filename']??'']??null)!==($f['checksum']??null)) throw new RuntimeException('remote_checksum');
+ // Zenodo's deposit API returns the bare MD5; other Zenodo APIs prefix it with "md5:".
+ foreach ($remote['files'] as $f) if (($expected[$f['filename']??'']??null)!==preg_replace('/^md5:/','',(string)($f['checksum']??''))) throw new RuntimeException('remote_checksum');
 }
 function j_process_job(mysqli $db,array $job): void {
  $v=j_one($db,'SELECT * FROM journal_versions WHERE manuscript_id=? AND number=?',[$job['manuscript_id'],$job['version']]);
@@ -73,6 +79,6 @@ if ((int)(j_one($db,"SELECT GET_LOCK('ethioware-journal-publisher',0) AS acquire
 try {
  foreach (j_all($db,"SELECT * FROM journal_jobs WHERE state='pending' ORDER BY id LIMIT 5") as $job) {
   ew_stmt($db,"UPDATE journal_jobs SET state='reconcile',last_error='operation_in_progress' WHERE id=? AND state='pending'",[$job['id']]);
-  try { j_process_job($db,$job); } catch (Throwable $e) { $safe=in_array($e->getMessage(),['snapshot_mismatch','token_missing','deposit_marker_mismatch','file_checksum','remote_checksum','remote_file_count'],true)?$e->getMessage():'remote_unconfirmed'; ew_stmt($db,"UPDATE journal_jobs SET last_error=? WHERE id=?",[$safe,$job['id']]); j_notify_editor($db,'Publication job '.$job['id'].' needs remote reconciliation.'); error_log('journal job='.$job['id'].' requires_reconciliation'); }
+  try { j_process_job($db,$job); } catch (Throwable $e) { $safe=in_array($e->getMessage(),['snapshot_mismatch','token_missing','deposit_marker_mismatch','file_checksum','remote_checksum','remote_file_count','remote_metadata','publication_unconfirmed'],true)||preg_match('/^remote_http_[0-9]{3}$/D',$e->getMessage())?$e->getMessage():'remote_unconfirmed'; ew_stmt($db,"UPDATE journal_jobs SET last_error=? WHERE id=?",[$safe,$job['id']]); j_notify_editor($db,'Publication job '.$job['id'].' needs remote reconciliation.'); error_log('journal job='.$job['id'].' requires_reconciliation'); }
  }
 } finally { ew_stmt($db,"SELECT RELEASE_LOCK('ethioware-journal-publisher')"); }
