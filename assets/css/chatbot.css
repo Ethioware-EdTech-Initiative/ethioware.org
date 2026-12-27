@@ -222,6 +222,9 @@
 }
 .cb-composer button:disabled { opacity: .5; cursor: default; }
 
+.cb-notice { margin: 0; padding: 0 14px 10px; font-size: 11.5px; line-height: 1.4; color: var(--cb-panel-text-light); flex-shrink: 0; }
+.cb-notice a { color: inherit; text-decoration: underline; }
+
 /* ---------- Mobile: bottom sheet ---------- */
 @media (max-width: 480px) {
   #eth-chatbot-root { inset: auto 12px 12px auto; }
@@ -242,7 +245,7 @@
   .cb-panel.cb-open ~ .cb-launcher { display: none; }
 
   /* Clear the iOS home indicator. */
-  .cb-composer { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .cb-notice { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
   .cb-form { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
 
   /* iOS Safari zooms the whole page when a focused input is under 16px. That
@@ -252,6 +255,11 @@
   .cb-form input { font-size: 16px; }
 
   .cb-greeting { width: calc(100vw - 24px); right: 0; }
+}
+/* Clear the home page's bottom tab bar (.mobile-tabs in styles.css, about 74px,
+   shown up to 767px). Without this the launcher covers its last tab. */
+@media (max-width: 767px) {
+  #eth-chatbot-root.cb-above-tabs { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (max-width: 380px) {
   .cb-greeting { display: none !important; }

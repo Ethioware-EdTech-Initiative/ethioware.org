@@ -1,5 +1,10 @@
 # Chatbot production implementation plan
 
+> Implemented 2026-12-22. See [chatbot-go-live.md](chatbot-go-live.md) for what was
+> built and how to switch it on. Changed since this plan: reviewed answers come before
+> Gemini, the new LMS replaces Jiret and Telegram for pre-trainings, and the LMS has
+> its own assistant.
+
 Updated 2026-09-27 from the owner's decisions and repository review. This
 plan supersedes conflicting assumptions in CHATBOT_SPEC.md. Knowledge
 preparation and publication safeguards are implemented locally; all other

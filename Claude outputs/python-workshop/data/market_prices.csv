@@ -1,0 +1,19 @@
+date,market,item,price_birr
+2027-04-03,Market A,coffee,620
+2027-04-03,Market A,tomato,55
+2027-04-03,Market A,teff,148
+2027-04-03,Market B,coffee,600
+2027-04-03,Market B,tomato,48
+2027-04-03,Market B,teff,150
+2027-04-03,Market C,coffee,640
+2027-04-03,Market C,tomato,
+2027-04-03,Market C,teff,145
+2027-04-10,Market A,coffee,630
+2027-04-10,Market A,tomato,60
+2027-04-10,Market A,teff,150
+2027-04-10,Market B,coffee,610
+2027-04-10,Market B,tomato,50
+2027-04-10,Market B,teff,n/a
+2027-04-10,Market C,coffee,650
+2027-04-10,Market C,tomato,52
+2027-04-10,Market C,teff,149

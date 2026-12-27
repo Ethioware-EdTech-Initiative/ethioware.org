@@ -42,7 +42,7 @@ EW_BACKUP_ID='YYYYMMDDTHHMMSSZ-RELEASE_SHA'
 1. Confirm valid HTTPS for the production host and any `www` host in use. Test staging with its own hostname and document root, rather than a subdirectory under production.
 2. Confirm Apache 2.4-compatible routing with `.htaccess`, `AllowOverride`, `mod_rewrite`, `mod_headers`, `mod_expires` and the compression directives used in [`.htaccess`](../.htaccess). If the host uses LiteSpeed, rehearse these directives on that host. A PHP development server does not validate Apache routing.
 3. Select PHP 8.1 or later with `mysqli`/mysqlnd, `mbstring`, OpenSSL, cURL and fileinfo for both the website and CLI. Confirm the selected CLI binary matches the web runtime’s configuration closely enough to run the same code.
-4. For the journal, use MySQL 8+ or MariaDB 10.11+ with InnoDB and `utf8mb4`. Journal account cleanup uses `JSON_TABLE`; the older MySQL 5.7 minimum in the general account rollout guide is insufficient for journal deployment.
+4. For the journal, use MySQL 8+ or MariaDB 10.6+ with InnoDB and `utf8mb4`. Journal account cleanup uses `JSON_TABLE`, which MariaDB provides from 10.6; the older MySQL 5.7 minimum in the general account rollout guide is insufficient for journal deployment.
 5. Confirm outbound HTTPS and certificate validation work for the configured Clerk hosts, `api.clerk.com` and Zenodo. Keep TLS verification enabled. Synchronize the server clock; Clerk tokens have a short validity period.
 6. Confirm PHP and cron run under an identity that can read the server-only configuration and access the private upload directory. Establish database, disk and mail quotas and a person responsible for monitoring them.
 
@@ -209,7 +209,7 @@ For example, after confirming the base tables and shared migration are present:
 mysql --defaults-extra-file="$EW_DB_CLIENT" "$EW_DB_NAME" < "$EW_RELEASE/db/journal.sql"
 ```
 
-Record successful imports and verify expected columns/indexes before proceeding. Never point `ci/database-test.py` or `ci/journal-database-test.py` at production: they create and drop disposable databases and require a separate test database account.
+Record successful imports and verify expected columns/indexes before proceeding. Never point `ci/database-test.py`, `ci/chatbot-api-test.py` or `ci/journal-database-test.py` at production: they create and drop disposable databases and require a separate test database account.
 
 ### 5.2 Preserve the three server-managed configuration files
 
@@ -217,7 +217,7 @@ Record successful imports and verify expected columns/indexes before proceeding.
 | --- | --- |
 | `research-scholars/config.php` | Existing `rsp_get_connection(): mysqli` database helper |
 | `api/config.php` | Public Clerk, exact allowed origins, shared feature flags and journal configuration |
-| `chatbot/config.php` | Restricted staff Clerk settings and any existing chatbot settings |
+| `chatbot/config.php` | Restricted staff Clerk settings, and the chatbot switch and settings ([guide](chatbot-go-live.md)) |
 
 Use the corresponding example file as a reference for **missing settings**, and merge into the existing file. The Research Scholars directory does not supply a configuration template in this repository; preserve its working connection helper or have the hosting operator create it using the site’s database settings. It must return a mysqli connection or throw, without printing credentials or database errors.
 
@@ -265,6 +265,7 @@ php ci/clerk-auth-test.php
 php ci/public-auth-test.php
 php ci/journal-test.php
 php ci/chatbot-content-test.php
+python3 ci/answer-matcher-drift.py
 ```
 
 Use a dedicated disposable database environment for the database suites; GitHub Actions supplies MariaDB for them. Review the complete CI result, including PHP syntax, native HTTP responses and real Apache checks.

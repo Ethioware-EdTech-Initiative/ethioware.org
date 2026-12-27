@@ -4,7 +4,11 @@
 
 Pre-trainings help learners aged 18 or older exploring their undergraduate direction understand a field before committing to it. Consult /apply or the team for the current intake's academic eligibility.
 
-Each cohort runs for eight weeks: seven curriculum weeks followed by final assessment and graduation in Week 8. Delivery is online through LMS videos, quizzes, Khan Academy work, and recorded expert sessions. These are introductory career-exploration programs, not professional qualifications.
+Each cohort runs for eight weeks: seven curriculum weeks followed by final assessment and graduation in Week 8. Delivery is online through Ethioware Learning (https://lms.ethioware.org), with recorded expert sessions, quizzes, catch-up sessions, and Khan Academy work. These are introductory career-exploration programs, not professional qualifications.
+
+## Weekly rhythm
+
+Each week opens on Monday with Khan Academy units and an expert session with a quiz. That week's work is due on Sunday at 23:59 Addis Ababa time. Week 6 is a catch-up week with no new required Khan Academy work. Week 7 is the capstone and Week 8 is graduation.
 
 ## Shared foundation
 

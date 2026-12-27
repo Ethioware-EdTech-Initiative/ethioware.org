@@ -75,8 +75,8 @@ function ew_stmt(mysqli $db, string $sql, array $values = []): mysqli_stmt {
     return $stmt;
 }
 /** Persistent per-IP bucket; callers also cap input before database access. */
-function ew_rate_limit(mysqli $db, string $scope, int $limit = 30): void {
-    $bucket = hash('sha256', $scope . '|' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown') . '|' . intdiv(time(), 900));
+function ew_rate_limit(mysqli $db, string $scope, int $limit = 30, ?string $identity = null): void {
+    $bucket = hash('sha256', $scope . '|' . ($identity ?? $_SERVER['REMOTE_ADDR'] ?? 'unknown') . '|' . intdiv(time(), 900));
     ew_stmt($db, 'INSERT INTO request_limits (bucket, attempts, expires_at) VALUES (?, 1, DATE_ADD(NOW(), INTERVAL 1 DAY)) ON DUPLICATE KEY UPDATE attempts = attempts + 1', [$bucket]);
     $row = ew_stmt($db, 'SELECT attempts FROM request_limits WHERE bucket = ?', [$bucket])->get_result()->fetch_assoc();
     if ((int) $row['attempts'] > $limit) {

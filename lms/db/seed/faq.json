@@ -1,0 +1,233 @@
+{
+  "_about": "Learner FAQ for lms.ethioware.org. Answers follow SOP v1.1 Appendix A (the policy of record) and the reviewed chatbot knowledge in chatbot/knowledge/90-faq.md. 'placements' are the UI slots where the answer is shown in context; the slot list is defined in docs/IMPLEMENTATION_PLAN.md section 7. {{tokens}} are filled per cohort and learner at render time. 'asked_in' is the SOP A.5 question log, kept so recurrence stays visible.",
+  "tokens": {
+    "week_due": "Sunday 23:59 (Addis Ababa time) of that week, shown as a date on every week card",
+    "graduation_date": "cohort graduation date and time",
+    "catch_up_text": "Week 6 is a catch-up week for every track: no new required Khan work, only optional bonus units. Use it to finish anything unfinished. Catch-up sessions run every 2 weeks.",
+    "rec_letter_rule": "(retired) letters are requested any time; this token is no longer used",
+    "lead_name": "the Program Lead's display name",
+    "ka_join_link": "https://www.khanacademy.org/join/<track class code>",
+    "standings_weeks": "weeks in which interim standings are published (default: end of Week 3 and Week 6)",
+    "rec_letter_guidance": "optional per-cohort note about who is usually offered a letter, empty if none",
+    "self_extension_days": "days added by the one-time 'Give me more time' button (cohort setting, default 4)",
+    "self_extension_weeks": "the weeks the button covers (cohort setting, default Weeks 2–6)",
+    "self_extension_status": "Either 'You still have your one extension.' or 'You used your extension on <date> (<week>).'",
+    "catchup_interval": "every 2 weeks (cohort setting, default 14 days)"
+  },
+  "entries": [
+    {
+      "slug": "weekly-deadline",
+      "bucket": "deadlines",
+      "question": "When is the deadline for each week's work?",
+      "answer_md": "Each week opens on Monday and everything in it is due **{{week_due}}**. Week 1 opens on your cohort start date. The exact due date and a countdown are on every week card and on each Khan Academy unit.",
+      "placements": "week.header,item.ka_card,dashboard.this_week,help.center",
+      "sop_ref": "A.1",
+      "asked_in": [
+        "Summer · Engineering",
+        "July · Medicine"
+      ]
+    },
+    {
+      "slug": "extension-how",
+      "bucket": "deadlines",
+      "question": "Can I get a deadline extension?",
+      "answer_md": "Yes, and you don't need to contact anyone for your first one. Every learner has **one self-service extension**: press **Give me more time** on a week or item and your own due date moves by **{{self_extension_days}} days straight away**. {{self_extension_status}}\n\nIt covers {{self_extension_weeks}} and the Khan work in them. Week 1 is your settling-in week, so the button starts after it. The capstone (Week 7) and graduation are not extendable this way. If you need more time after you have used it, use **Need more time?** and explain; {{lead_name}} replies within 48 hours on weekdays. If several learners ask for the same week, the whole cohort may get the extension. Also remember Week 6 is a catch-up week with no new required Khan work.",
+      "placements": "week.need_more_time,item.ka_card,overdue.banner,extension.form,dashboard.this_week,help.center",
+      "sop_ref": "A.1, §12.2 (self-service extension added by the Education Lead, Dec 2026)",
+      "asked_in": [
+        "April · Medicine",
+        "April · Engineering",
+        "May · Engineering",
+        "May · Medicine",
+        "July · Engineering",
+        "Summer · Engineering"
+      ]
+    },
+    {
+      "slug": "fallen-behind",
+      "bucket": "deadlines",
+      "question": "What if I fall behind on several weeks?",
+      "answer_md": "{{catch_up_text}} Overdue items are listed on your dashboard in the order to tackle them. If you need more days for a specific week, use your **one self-service extension** ({{self_extension_status}}); after that, ask through **Need more time?**.",
+      "placements": "overdue.banner,extension.form,week.header:6,dashboard.this_week,help.center",
+      "sop_ref": "A.1, §8.4",
+      "asked_in": []
+    },
+    {
+      "slug": "ka-extended-meaning",
+      "bucket": "deadlines",
+      "question": "Khan Academy says my course was extended. What does that mean?",
+      "answer_md": "Your own due date in the LMS moved when you used your extension (or when it was approved). Khan Academy may still show the original due date or an 'overdue' label until {{lead_name}} updates it; that is cosmetic. **Your work still counts**: scores are calculated from what you complete in Khan, whatever date Khan shows. The extension is noted on your record so your score is read in context.",
+      "placements": "extension.approved_notice,extension.self_service_confirm,item.ka_card,help.center",
+      "sop_ref": "A.1",
+      "asked_in": [
+        "July · Engineering"
+      ]
+    },
+    {
+      "slug": "ka-energy-points",
+      "bucket": "khan_academy",
+      "question": "How many energy points do I need for each course?",
+      "answer_md": "There is **no fixed energy-point target**. Your Khan Academy score is your progress on the units assigned to your cohort, compared with the highest scorer in your cohort.",
+      "placements": "ka.panel_header,progress.score_explainer,help.center",
+      "sop_ref": "A.2, §9.3",
+      "asked_in": [
+        "May · Medicine"
+      ]
+    },
+    {
+      "slug": "ka-levels-skills",
+      "bucket": "khan_academy",
+      "question": "How many levels, skills or ranks must I reach?",
+      "answer_md": "None are specified. Work through the units assigned each week; your progress across those units is what counts.",
+      "placements": "ka.panel_header,help.center",
+      "sop_ref": "A.2",
+      "asked_in": [
+        "July · Medicine"
+      ]
+    },
+    {
+      "slug": "ka-quizzes-required",
+      "bucket": "khan_academy",
+      "question": "Are the Khan Academy quizzes mandatory?",
+      "answer_md": "Yes, treat them as required. Khan quizzes and unit tests are part of the assigned unit progress that is scored. Items that count are marked **Counts toward your Khan score**.",
+      "placements": "item.ka_card,ka.panel_header,help.center",
+      "sop_ref": "A.2 (SOP §15 #10 pending)",
+      "asked_in": [
+        "July · Medicine"
+      ]
+    },
+    {
+      "slug": "ka-self-paced",
+      "bucket": "learning",
+      "question": "Is Khan Academy self-paced or taught by an instructor?",
+      "answer_md": "Self-paced within each week's assigned units. Nobody teaches the Khan Academy material live. The taught parts of the programme are the expert sessions, their quizzes and the catch-up sessions with the Education Lead.",
+      "placements": "course.how_it_works,onboarding.how_it_works,ka.panel_header,help.center",
+      "sop_ref": "A.2",
+      "asked_in": [
+        "May · Engineering"
+      ]
+    },
+    {
+      "slug": "teaching-learning-process",
+      "bucket": "learning",
+      "question": "How does learning work in this programme?",
+      "answer_md": "Every week has the same rhythm: **Monday** the week opens here with its Khan Academy units and an expert session. **Midweek** watch the expert session and take its quiz. **By Sunday** finish the Khan units. Ask questions in your cohort chat any time, and join the catch-up sessions. Week 7 is your capstone, and graduation is in Week 8.",
+      "placements": "course.how_it_works,onboarding.how_it_works,help.center",
+      "sop_ref": "§8.1",
+      "asked_in": [
+        "May · Engineering"
+      ]
+    },
+    {
+      "slug": "ka-cant-sign-in",
+      "bucket": "access",
+      "question": "I can't sign in to Khan Academy.",
+      "answer_md": "Use **Report a Khan Academy sign-in problem** and include the email you used to join the class. **Do not create a second Khan account**: progress on an account that isn't in your track's class can't be scored.",
+      "placements": "onboarding.ka_join,ka.signin_help,item.ka_card,help.center",
+      "sop_ref": "A.2",
+      "asked_in": [
+        "July · Medicine"
+      ]
+    },
+    {
+      "slug": "score-calculation",
+      "bucket": "assessment",
+      "question": "How is my final score calculated?",
+      "answer_md": "Two parts, weighted equally: (1) your average across the expert-session quizzes, and (2) your Khan Academy progress compared with your cohort's top scorer. Final score = (quiz % + Khan %) ÷ 2. Your rank comes from this score.",
+      "placements": "progress.score_explainer,course.how_it_works,onboarding.how_it_works,help.center",
+      "sop_ref": "A.3, §9.3",
+      "asked_in": []
+    },
+    {
+      "slug": "standings-when",
+      "bucket": "assessment",
+      "question": "When will I know where I stand?",
+      "answer_md": "Interim standings are published at least twice during the cohort ({{standings_weeks}}). You see your own score and rank only.",
+      "placements": "progress.score_explainer,dashboard.progress_widget,help.center",
+      "sop_ref": "A.3",
+      "asked_in": []
+    },
+    {
+      "slug": "recommendation-letter",
+      "bucket": "assessment",
+      "question": "Can I get a recommendation letter?",
+      "answer_md": "Yes. You can **request a recommendation letter whenever you need one**, for example for a university or scholarship application, now or years after your cohort. Open **My progress → Request a letter**, say what it is for, who it is addressed to and when you need it. The Education Lead writes it from your record (your rank, score and capstone) and approves it. You'll get a notification when it is ready or if the Education Lead needs more detail. Letters are never issued automatically at graduation, and asking early is better than asking the week before a deadline. {{rec_letter_guidance}}",
+      "placements": "progress.rec_letter,course.how_it_works,graduation.page,help.center",
+      "sop_ref": "A.3, §9.4 (on-request letters decided 5 Dec 2026; replaces the fixed threshold in §15 #5)",
+      "asked_in": []
+    },
+    {
+      "slug": "capstone-and-slides",
+      "bucket": "capstone_graduation",
+      "question": "What is the capstone, and is it related to the presentation slides?",
+      "answer_md": "They are the same piece of work. The capstone shows what you took from the programme, and the slides are how you present it at graduation. Submit it in Week 7 and present it in Week 8.",
+      "placements": "capstone.page,week.header:7,course.how_it_works,help.center",
+      "sop_ref": "A.4",
+      "asked_in": [
+        "Summer · Software Basics"
+      ]
+    },
+    {
+      "slug": "graduation-mandatory",
+      "bucket": "capstone_graduation",
+      "question": "Is attending graduation mandatory?",
+      "answer_md": "Yes. If you don't attend the showcase, you don't complete the programme. The recording is shared afterwards but doesn't replace attending. If you have an access or scheduling problem, tell {{lead_name}} early.",
+      "placements": "onboarding.acknowledge,dashboard.cohort_header,graduation.page,week.header:6,course.how_it_works,help.center",
+      "sop_ref": "A.4, §9.5",
+      "asked_in": [
+        "July · Engineering"
+      ]
+    },
+    {
+      "slug": "english-presentation",
+      "bucket": "capstone_graduation",
+      "question": "Must the presentation be entirely in English?",
+      "answer_md": "Yes, both the spoken presentation and the slides.",
+      "placements": "onboarding.acknowledge,capstone.page,graduation.page,help.center",
+      "sop_ref": "A.4, §9.5",
+      "asked_in": [
+        "July · Medicine"
+      ]
+    },
+    {
+      "slug": "graduation-date",
+      "bucket": "capstone_graduation",
+      "question": "When is graduation?",
+      "answer_md": "Week 8 of your cohort: **{{graduation_date}}**. It's at the top of your dashboard from day one and is confirmed again in Week 6.",
+      "placements": "dashboard.cohort_header,graduation.page,help.center",
+      "sop_ref": "A.4",
+      "asked_in": [
+        "May · Medicine"
+      ]
+    },
+    {
+      "slug": "session-recordings",
+      "bucket": "capstone_graduation",
+      "question": "Will session recordings be shared?",
+      "answer_md": "Yes. Expert sessions are pre-recorded and stay available in **Expert sessions** for your whole cohort. Catch-up recordings are posted on the catch-up page, and the graduation recording is shared afterwards. Recordings don't replace attending graduation.",
+      "placements": "expert.library,catchup.page,graduation.page,help.center",
+      "sop_ref": "A.4",
+      "asked_in": [
+        "May · Medicine"
+      ]
+    },
+    {
+      "slug": "lms-outage",
+      "bucket": "access",
+      "question": "What if the LMS is down?",
+      "answer_md": "Each Monday's email includes the week's links and a PDF of the week, so you can keep working. Quiz submissions are reconciled when the LMS is back, and nobody is penalised for an outage.",
+      "placements": "status.outage,help.center",
+      "sop_ref": "§12.6",
+      "asked_in": []
+    },
+    {
+      "slug": "certificate-when-verify",
+      "bucket": "assessment",
+      "question": "When do I get my certificate, and how can someone check it is real?",
+      "answer_md": "Your certificate is prepared automatically after graduation once the final scores are approved, and the Education Lead aims to issue it within 5 working days. You will get it by email (PDF and image) and find it under **My certificate**. Confirm the spelling of your name in Week 6, because it is printed exactly as you confirm it. Anyone can check a certificate by scanning the QR code or opening **ethioware.org/<your code>**; the page shows the name, programme, training dates and whether it is valid.",
+      "placements": "certificate.card,verify.page,onboarding.how_it_works,graduation.page,help.center",
+      "sop_ref": "SOP §13 (issue within 5 working days), certificate pipeline in plan §11.4",
+      "asked_in": []
+    }
+  ]
+}

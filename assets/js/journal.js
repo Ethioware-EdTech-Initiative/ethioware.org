@@ -5,8 +5,10 @@
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   const page = document.body.dataset.journalPage;
   const status = $('#j-status');
+  const emailAuth = $('#j-email-auth');
+  const adminAuth = $('#j-admin-auth');
   let identityEpoch = 0;
-  let state, selected, revision, saving = Promise.resolve(), autosave, staff;
+  let state, selected, revision, saving = Promise.resolve(), autosave, staff, adminReauth;
   const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   function say(message, error = false) { if (!status) return; status.textContent = message; status.className = error ? 'j-error' : 'j-notice'; }
   function fail(error) { say(error.message || 'This request could not be completed. Try again.', true); }
@@ -15,9 +17,9 @@
   theme?.addEventListener('click', () => { const dark = document.body.classList.toggle('dark-theme'); theme.setAttribute('aria-pressed', String(dark)); try { localStorage.setItem('selected-theme', dark ? 'dark' : 'light'); } catch (_) { /* Optional preference. */ } });
   async function api(path, body, method = body ? 'POST' : 'GET') {
     const epoch = identityEpoch;
-    const token = page === '/reviewer' ? await staff?.session?.getToken() : await window.EthiowareAuth?.token();
-    if (!token) throw new Error('Please sign in with a verified email to continue.');
-    const headers = {Authorization: 'Bearer ' + token};
+    const token = page === '/reviewer' ? (adminAuth ? null : await staff?.session?.getToken()) : await window.EthiowareAuth?.token();
+    if (!token && !emailAuth && !adminAuth) throw new Error('Please sign in with a verified email to continue.');
+    const headers = token ? {Authorization: 'Bearer ' + token} : {};
     if (body && !(body instanceof FormData)) headers['Content-Type'] = 'application/json';
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), body instanceof FormData ? 90000 : 30000);
     let response;
@@ -28,7 +30,7 @@
     if (path.startsWith('file.php') && response.ok) return response.blob();
     const data = await response.json();
     if (epoch !== identityEpoch) throw new Error('The signed-in account changed. Reload your workspace.');
-    if (!response.ok) throw new Error(data.message + (data.field_errors ? '\n' + Object.entries(data.field_errors).map(([k, v]) => k + ': ' + v).join('\n') : ''));
+    if (!response.ok) { const e = new Error(data.message + (data.field_errors ? '\n' + Object.entries(data.field_errors).map(([k, v]) => k + ': ' + v).join('\n') : '')); e.code = data.code; throw e; }
     return data;
   }
   async function download(id, isStaff = false) {
@@ -91,7 +93,7 @@
   }
   function scheduleSave() { clearTimeout(autosave); autosave = setTimeout(() => save().catch(fail), 1500); }
   async function refresh() {
-    const epoch = identityEpoch, next = await api('workspace.php'); if (epoch !== identityEpoch) return; state = next; $('#j-workspace').hidden = false; $('#j-signin').hidden = true;
+    const epoch = identityEpoch, next = await api('workspace.php'); if (epoch !== identityEpoch) return; state = next; $('#j-workspace').hidden = false; if (emailAuth) emailAuth.hidden = true; else $('#j-signin').hidden = true;
     $('#j-onboarding').elements.full_name.value = state.account.full_name || ''; $('#j-onboarding').elements.school.value = state.account.school || '';
     $('#j-verification-status').textContent = state.verification ? state.verification.state + (state.verification.reason ? ': ' + state.verification.reason : '') : 'No enrollment verification submitted.';
     if (!state.intake_enabled) say('Journal intake is currently paused. Posted research remains available.');
@@ -116,17 +118,18 @@
     box.append(el('pre', JSON.stringify(out.draft, null, 2)));
     // Fetch through the authenticated boundary; never put bearer tokens in a URL.
     for (const file of [out.draft.manuscript, ...(out.draft.supplements || [])]) button('Download file for review', async () => {
-      const auth = await window.EthiowareAuth.token(); const r = await fetch('/api/journal/coauthor-file.php', {method: 'POST', body: JSON.stringify({id, token, file}), headers: {Authorization: 'Bearer ' + auth, 'Content-Type': 'application/json'}, cache: 'no-store'}); if (!r.ok) throw new Error('Could not load the manuscript.'); const url = URL.createObjectURL(await r.blob()); const a = el('a'); a.href = url; a.download = 'manuscript.pdf'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+      const auth = await window.EthiowareAuth?.token(); const r = await fetch('/api/journal/coauthor-file.php', {method: 'POST', body: JSON.stringify({id, token, file}), headers: {...(auth ? {Authorization: 'Bearer ' + auth} : {}), 'Content-Type': 'application/json'}, cache: 'no-store'}); if (!r.ok) throw new Error('Could not load the manuscript.'); const url = URL.createObjectURL(await r.blob()); const a = el('a'); a.href = url; a.download = 'manuscript.pdf'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
     }, box);
     box.append(el('p', 'By confirming, you approve your listed contribution, author order, public metadata, selected files and license for public posting on Ethioware and Zenodo.'));
     button('Confirm contribution and posting', async () => { const r = await api('confirm.php', {id, token, confirm: true}); say(r.message); history.replaceState(null, '', location.pathname); box.hidden = true; }, box);
   }
   if (['/submit', '/dashboard'].includes(page)) {
-    $('#j-signin').addEventListener('click', () => window.EthiowareAuth.signIn());
+    $('#j-signin')?.addEventListener('click', () => window.EthiowareAuth.signIn());
     $('#j-refresh').addEventListener('click', () => refresh().catch(fail));
-    $('#j-signout').addEventListener('click', async () => { clearTimeout(autosave); await saving.catch(() => {}); await window.EthiowareAuth.signOut(); location.reload(); });
-    window.addEventListener('ethioware:identity', e => { identityEpoch++; if (e.detail.signedIn) refresh().catch(fail); else { clearTimeout(autosave); state = null; selected = null; revision = 0; $('#j-editor').hidden = true; $('#j-authors').replaceChildren(); $('#j-manuscript-files').replaceChildren(); $('#j-supplement-files').replaceChildren(); $('#j-confirmation').replaceChildren(); $('#j-public-preview').replaceChildren(); $('#j-workspace').hidden = true; $('#j-signin').hidden = false; $('#j-draft').reset(); $('#j-paper-list').replaceChildren(); } });
-    window.EthiowareAuth.ready().then(c => c?.user && refresh()).catch(fail);
+    $('#j-signout').addEventListener('click', async () => { clearTimeout(autosave); await saving.catch(() => {}); try { if (emailAuth) await emailRequest({action: 'signout'}); else await window.EthiowareAuth.signOut(); location.reload(); } catch (error) { fail(error); } });
+    window.addEventListener('ethioware:identity', e => { identityEpoch++; if (e.detail.signedIn) refresh().catch(fail); else { clearTimeout(autosave); state = null; selected = null; revision = 0; $('#j-editor').hidden = true; $('#j-authors').replaceChildren(); $('#j-manuscript-files').replaceChildren(); $('#j-supplement-files').replaceChildren(); $('#j-confirmation').replaceChildren(); $('#j-public-preview').replaceChildren(); $('#j-workspace').hidden = true; if (emailAuth) emailAuth.hidden = false; else $('#j-signin').hidden = false; $('#j-draft').reset(); $('#j-paper-list').replaceChildren(); } });
+    if (emailAuth) bindEmailAuth();
+    else window.EthiowareAuth.ready().then(c => c?.user && refresh()).catch(fail);
     $('#j-new').addEventListener('click', async () => { try { if (!$('#j-editor').hidden && !$('#j-draft').elements.title.disabled) await save(); await saving.catch(() => {}); edit(); } catch (e) { fail(e); } });
     $('#j-add-author').addEventListener('click', () => addAuthor());
     $('#j-draft').addEventListener('input', scheduleSave); $('#j-draft').addEventListener('change', scheduleSave);
@@ -135,7 +138,41 @@
     for (const kind of ['manuscript', 'supplement']) $('#j-' + kind + '-upload').addEventListener('change', async e => { const input = e.target; input.disabled = true; clearTimeout(autosave); try { const d = draft(), f = await upload(input.files[0], kind); state.files.unshift(f); if (kind === 'manuscript') d.manuscript = f.id; else d.supplements.push(f.id); renderFiles(d); await save(); say('File uploaded and draft saved.'); } catch (error) { fail(error); } finally { input.value = ''; input.disabled = false; } });
     for (const [id, action] of [['j-invite', 'invite'], ['j-submit', 'submit']]) $('#' + id).addEventListener('click', async e => { const b = e.target; b.disabled = true; try { await save(); const r = await api('workspace.php', {action, id: selected}); say(r.message); if (action === 'submit') { $('#j-editor').hidden = true; await refresh(); } } catch (error) { fail(error); } finally { b.disabled = false; } });
     $('#j-preview').addEventListener('click', () => { const d = draft(), box = $('#j-public-preview'); box.replaceChildren(el('h2', 'Public preview'), el('p', 'Preprint · Not peer reviewed', 'j-label'), el('h3', d.title), el('p', d.authors.map(a => a.name + ' · ' + a.affiliation).join('; ')), el('p', d.abstract), el('p', 'Ethics: ' + d.ethics), el('p', 'Competing interests: ' + d.conflicts), el('p', 'License: ' + d.license)); for (const id of [d.manuscript, ...d.supplements]) { const f = state.files.find(f => f.id === id); if (f) button('Preview ' + f.filename, () => download(id), box); } box.hidden = false; });
-    $('#j-remove-account').addEventListener('click', async () => { if (!window.confirm('Remove your journal account and private drafts? Published scholarly records remain subject to the withdrawal policy.')) return; try { const r = await api('workspace.php', undefined, 'DELETE'); say(r.message); $('#j-workspace').hidden = true; } catch (e) { fail(e); } });
+    $('#j-remove-account').addEventListener('click', async () => { if (!window.confirm('Remove your journal account and private drafts? Published scholarly records remain subject to the withdrawal policy.')) return; try { const r = await api('workspace.php', undefined, 'DELETE'); say(r.message); $('#j-workspace').hidden = true; if (emailAuth) { identityEpoch++; clearTimeout(autosave); state = null; selected = null; $('#j-draft').reset(); $('#j-editor').hidden = true; $('#j-paper-list').replaceChildren(); emailAuth.hidden = false; } } catch (e) { fail(e); } });
+  }
+  async function emailRequest(body) {
+    const response = await fetch('/api/journal/auth.php', {
+      method: body ? 'POST' : 'GET',
+      headers: body ? {'Content-Type': 'application/json'} : {},
+      body: body ? JSON.stringify(body) : undefined,
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || 'Journal sign-in is temporarily unavailable.');
+    return data;
+  }
+  function bindEmailAuth() {
+    const send = $('#j-send-code'), verify = $('#j-verify-code');
+    async function submit(event, request, complete) {
+      event.preventDefault();
+      const button = event.submitter || $('button', event.currentTarget);
+      button.disabled = true;
+      try { await emailRequest(request); await complete(); }
+      catch (error) { fail(error); }
+      finally { button.disabled = false; }
+    }
+    send.addEventListener('submit', event => submit(event, {action: 'request', email: send.elements.email.value}, () => {
+      verify.hidden = false;
+      say('Check your inbox for a sign-in code. The code expires in 15 minutes.');
+      verify.elements.code.focus();
+    }));
+    verify.addEventListener('submit', event => submit(event, {action: 'verify', code: verify.elements.code.value.trim()}, async () => {
+      verify.reset();
+      say('Signed in.');
+      await refresh();
+    }));
+    emailRequest().then(data => data.signed_in && refresh()).catch(fail);
   }
   async function script(src) { return new Promise((resolve, reject) => { const s = el('script'); s.src = src; s.crossOrigin = 'anonymous'; s.onload = resolve; s.onerror = reject; document.head.append(s); }); }
   async function queue(name) {
@@ -168,7 +205,31 @@
       maintenance.addEventListener('submit', async e => { e.preventDefault(); try { const out = await api('reviewer.php', {id: m.id, ...Object.fromEntries(new FormData(maintenance))}); say(out.message); await queue(name); } catch (e) { fail(e); } }); card.append(maintenance); box.append(card);
     }
   }
-  if (page === '/reviewer') {
+  function bindAdminAuth() {
+    const send = $('#j-admin-send'), verify = $('#j-admin-verify'), totp = $('#j-admin-totp');
+    const show = step => { send.hidden = step !== 'send'; verify.hidden = step !== 'verify'; totp.hidden = step !== 'totp'; adminAuth.hidden = step === 'done'; $('#j-reviewer').hidden = step !== 'done'; };
+    async function enter() {
+      const s = await emailRequest();
+      if (s.admin_verified) { show('done'); await queue('verifications'); }
+      else if (s.signed_in && s.admin) show('totp');
+      else if (s.signed_in) { show('send'); say('This account is not the journal administrator. Sign out, then use the administrator email.', true); }
+      else show('send');
+    }
+    async function submit(event, request, next) {
+      event.preventDefault(); const b = event.submitter || $('button', event.currentTarget); b.disabled = true;
+      try { await emailRequest(request); await next(); } catch (error) { fail(error); } finally { b.disabled = false; }
+    }
+    send.addEventListener('submit', e => submit(e, {action: 'request', email: send.elements.email.value}, () => { show('verify'); say('Check your inbox for a sign-in code. It expires in 15 minutes.'); verify.elements.code.focus(); }));
+    verify.addEventListener('submit', e => submit(e, {action: 'verify', code: verify.elements.code.value.trim()}, async () => { verify.reset(); await enter(); if (!totp.hidden) { say('Enter the code from your authenticator app.'); totp.elements.code.focus(); } }));
+    totp.addEventListener('submit', e => submit(e, {action: 'admin', code: totp.elements.code.value}, async () => { totp.reset(); say('Signed in.'); await enter(); }));
+    $('#j-staff-signout').addEventListener('click', async () => { try { await emailRequest({action: 'signout'}); } finally { location.reload(); } });
+    adminReauth = e => { if (e.code === 'mfa_required' || e.code === 'sign_in') enter().catch(() => {}); };
+    enter().catch(fail);
+  }
+  if (page === '/reviewer' && adminAuth) {
+    bindAdminAuth();
+    for (const b of $$('[data-queue]')) b.addEventListener('click', () => queue(b.dataset.queue).catch(e => { fail(e); adminReauth(e); }));
+  } else if (page === '/reviewer') {
     $('#j-staff-signin').addEventListener('click', async () => { try {
       const r = await fetch('/api/journal/staff-config.php', {cache: 'no-store'}), c = await r.json(); if (!c.enabled) throw new Error('Restricted staff sign-in is not configured.');
       if (!staff) { await script(c.ui_url); const s = el('script'); s.dataset.clerkPublishableKey = c.publishable_key; s.src = c.script_url; s.crossOrigin = 'anonymous'; await new Promise((resolve, reject) => { s.onload = resolve; s.onerror = reject; document.head.append(s); }); staff = window.Clerk; await staff.load({ui: {ClerkUI: window.__internal_ClerkUICtor}}); staff.addListener(async data => { $('#j-reviewer').hidden = !data.user; if (data.user) await queue('verifications').catch(fail); else $('#j-queue').replaceChildren(); }); }

@@ -18,7 +18,7 @@ Accepted learners should follow the team's instructions and the payment flow at 
 
 ## Onboarding
 
-After registration and payment verification, Operations enrolls the learner in Jiret LMS. The learner joins the correct Khan Academy class and cohort Telegram group. The emailed welcome pack covers dates, access, syllabus, assessment, graduation, and support.
+After registration and payment verification, Operations enrolls the learner on Ethioware Learning (https://lms.ethioware.org). The learner signs in with the email used to register, completes the short onboarding, and joins the Khan Academy class for their track. Cohort chat and announcements are inside the platform. The welcome email covers dates, access, syllabus, assessment, graduation, and support.
 
 ## Research Scholars enrollment
 
@@ -26,4 +26,4 @@ Use /research-scholars for information and interest signup, not the four-track p
 
 ## Deferral and refund requests
 
-Contact the coordinator about deferral or deadlines. Refund requests go to the Education Lead for individual review; the SOP does not establish a universal refund entitlement. The chatbot cannot approve refunds, discounts, extensions, payments, or enrollment.
+Enrolled learners can extend a deadline themselves once on Ethioware Learning, and ask the Program Lead there for more time. Contact the team about deferring to another cohort. Refund requests go to the Education Lead for individual review; the SOP does not establish a universal refund entitlement. The chatbot cannot approve refunds, discounts, extensions, payments, or enrollment.

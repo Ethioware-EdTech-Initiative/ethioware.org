@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/profile.php';
+require_once __DIR__ . '/journal-auth.php';
 const J_POLICY = 'journal-2026-11-22';
 const J_SUBJECTS = ['Computing','Engineering','Natural sciences','Mathematics','Social sciences','Humanities'];
 function j_one(mysqli $db, string $sql, array $args = []): ?array { return ew_stmt($db,$sql,$args)->get_result()->fetch_assoc(); }
@@ -15,6 +16,8 @@ function j_account(mysqli $db, array $who): array {
  if ($a['deleted_at']) ew_fail(403,'deleted','This journal account has been removed. Contact info@ethioware.org.'); return $a;
 }
 function j_staff(mysqli $db, string $permission): array {
+ // One administrator holds every journal permission once email code + authenticator code are complete.
+ if (j_admin_enabled()) return j_admin_staff($db);
  require_once __DIR__ . '/../../chatbot/admin/clerk.php';
  $h=$_SERVER['HTTP_AUTHORIZATION']??'';
  if (!preg_match('/^Bearer ([A-Za-z0-9_.-]{1,16000})$/',$h,$m)) ew_fail(401,'sign_in','Sign in with your restricted staff account.');
@@ -82,6 +85,11 @@ function j_public_snapshot(array $s): array {
 }
 function j_delete_private(mysqli $db,array $identity): void {
  $a=j_one($db,'SELECT * FROM journal_accounts WHERE issuer=? AND subject=? FOR UPDATE',[$identity['issuer'],$identity['user_id']]); if (!$a) return;
+ if ($identity['issuer'] === J_LOCAL_ISSUER) {
+  ew_stmt($db, 'DELETE FROM journal_signin_codes WHERE email=?', [$a['email']]);
+  ew_stmt($db, 'DELETE FROM journal_sessions WHERE email=?', [$a['email']]);
+ }
+
  ew_stmt($db,"UPDATE journal_accounts SET email='',full_name='',school='',deleted_at=NOW() WHERE id=?",[$a['id']]);
  ew_stmt($db,"UPDATE journal_verifications SET full_name='',school='',reason=NULL WHERE account_id=?",[$a['id']]);
  ew_stmt($db,"UPDATE journal_files SET expires_at=NOW() WHERE account_id=? AND kind='transcript'",[$a['id']]);

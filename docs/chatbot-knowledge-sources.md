@@ -27,6 +27,9 @@ runtime. A contact gate is lead capture, not permission to disclose records.
 
 ## Conflicts resolved or deliberately omitted
 
+- Learning platform (2026-12-22): the owner confirmed the new LMS is live. For
+  pre-trainings it replaces Jiret and the cohort Telegram groups. Extension,
+  letter, score and certificate answers now follow `lms/db/seed/faq.json`.
 - Duration: September SOP and August profile take precedence over old site
   copy: eight weeks total, including seven curriculum weeks. The public site
   still needs a separate consistency pass before launch.

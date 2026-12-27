@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__.'/../lib/journal.php';
 $method=$_SERVER['REQUEST_METHOD']??'GET'; ew_request(['GET','POST','DELETE'],$method!=='GET');
-$who=ew_public_auth(); $db=ew_db(); ew_rate_limit($db,'journal-workspace',120); $a=j_account($db,$who);
+$who=j_author_auth(); $db=ew_db(); ew_rate_limit($db,'journal-workspace',120); $a=j_account($db,$who);
 if ($method==='GET') {
  $papers=j_all($db,'SELECT * FROM journal_manuscripts WHERE account_id=? ORDER BY updated_at DESC',[$a['id']]);
  foreach ($papers as &$p) { $p['draft']=json_decode($p['draft'],true); $p['versions']=j_all($db,'SELECT number,state,created_at,doi FROM journal_versions WHERE manuscript_id=? ORDER BY number',[$p['id']]); $p['decisions']=j_all($db,'SELECT version,decision,reason,created_at FROM journal_decisions WHERE manuscript_id=? ORDER BY id',[$p['id']]); } unset($p);

@@ -22,7 +22,7 @@ The coordinator confirms assignments and deadlines. Do not repeat internal cohor
 
 ## Learning and communication
 
-Materials use the Ethioware LMS. PDFs support low-bandwidth and offline work. Formal tasks and notices use Ethioware email; Telegram carries reminders. The coordinator confirms live sessions, recordings, and any cohort-specific in-person events.
+Materials are shared online by the program team. PDFs support low-bandwidth and offline work. Formal tasks and notices use Ethioware email; Telegram carries reminders. The coordinator confirms live sessions, recordings, and any cohort-specific in-person events.
 
 ## Research output
 

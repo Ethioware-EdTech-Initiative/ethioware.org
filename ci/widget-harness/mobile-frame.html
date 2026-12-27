@@ -16,7 +16,7 @@ window.addEventListener('load', async function () {
   var w = f.contentWindow, d = f.contentDocument;
   var panel = d.querySelector('.cb-panel');
   var cs = w.getComputedStyle(panel);
-  var composer = w.getComputedStyle(d.querySelector('.cb-composer'));
+  var composer = w.getComputedStyle(d.querySelector('.cb-notice'));
   var input = w.getComputedStyle(d.querySelector('.cb-composer input'));
   var formInputExists = !!d.querySelector('.cb-form input');
 
@@ -31,7 +31,7 @@ window.addEventListener('load', async function () {
   ok('sheet uses dvh where supported',
      !w.CSS.supports('height','88dvh') || Math.abs(parseFloat(cs.height) - 0.88 * w.innerHeight) < 2,
      cs.height + ' vs 88% of ' + w.innerHeight);
-  ok('composer clears the home indicator', parseFloat(composer.paddingBottom) >= 10, composer.paddingBottom);
+  ok('the last row clears the home indicator', parseFloat(composer.paddingBottom) >= 10, composer.paddingBottom);
   ok('composer input is 16px so iOS will not zoom', parseFloat(input.fontSize) >= 16, input.fontSize);
   ok('rounded only at the top',
      cs.borderTopLeftRadius === '16px' && cs.borderBottomLeftRadius === '0px',

@@ -23,6 +23,7 @@ try:
   expr=','.join('null' if x is None else str(x) if isinstance(x,int) else json.dumps(x) for x in vals)
   (site/'research-scholars/config.php').write_text('<?php function rsp_get_connection(): mysqli { return new mysqli('+expr+'); }')
   sql((root/'db/reliability-auth.sql').read_text()); sql((root/'db/journal.sql').read_text()); sql((root/'db/journal.sql').read_text())
+  sql((root/'db/journal-auth.sql').read_text()); sql((root/'db/journal-admin.sql').read_text()); sql((root/'db/journal-admin.sql').read_text())
   # Keep endpoint validation, ownership, transactions and all SQL real; fake identity at one boundary.
   p=site/'api/lib/profile.php'; p.write_text(p.read_text().replace('function ew_public_auth():','function original_ew_public_auth():')+'''
 function ew_public_auth(): array {
@@ -42,10 +43,13 @@ function j_staff(mysqli $db,string $permission): array {
   config={**os.environ,'PUBLIC_ALLOWED_ORIGINS':origin,'JOURNAL_READ_ENABLED':'true','JOURNAL_INTAKE_ENABLED':'true','JOURNAL_POLICY_APPROVED':'true','JOURNAL_ABANDONED_DAYS':'7','JOURNAL_GUARDIAN_CONTACT':'info@ethioware.org','JOURNAL_LANGUAGES':'English','JOURNAL_LICENSE':'cc-by-4.0','JOURNAL_PRIVATE_STORAGE':str(storage),'JOURNAL_ZENODO_ENV':'production','JOURNAL_PUBLISH_ENABLED':'true','JOURNAL_ZENODO_PRODUCTION_TOKEN':'synthetic-test-token','ETHIOWARE_SITE_ROOT':str(site)}
   (site/'router.php').write_text("<?php if(str_starts_with($_SERVER['REQUEST_URI'],'/ethioware-journal')) {require __DIR__.'/pages/journal.php'; return true;} return false;")
   log=open(Path(tmp)/'php.log','w+')
-  server=subprocess.Popen(['php','-d','upload_max_filesize=20M','-d','post_max_size=21M','-S','127.0.0.1:'+str(httpport),'-t',str(site),str(site/'router.php')],env=config,stdout=log,stderr=log)
-  def req(path,body=None,user='one',staff='',method=None,content_type=None):
+  mail=Path(tmp)/'mail.txt'
+  command=['php','-d','upload_max_filesize=20M','-d','post_max_size=21M','-d','sendmail_path=/bin/cat > '+str(mail),'-S','127.0.0.1:'+str(httpport),'-t',str(site),str(site/'router.php')]
+  server=subprocess.Popen(command,env=config,stdout=log,stderr=log)
+  def req(path,body=None,user='one',staff='',method=None,content_type=None,cookie=None):
    data=json.dumps(body).encode() if isinstance(body,dict) else body
    h={'Origin':origin,'X-Test-User':user,'X-Test-Staff':staff}
+   if cookie: h['Cookie']=cookie
    if data is not None:h['Content-Type']=content_type or 'application/json'
    r=urllib.request.Request(origin+path,data=data,headers=h,method=method or ('POST' if data is not None else 'GET'))
    try: response=urllib.request.urlopen(r)
@@ -168,6 +172,65 @@ function j_remote(string $method,string $url,string $token,$body=null,?string $f
   maintenance=subprocess.run(['php',str(site/'scripts/journal-maintenance.php')],env=config,capture_output=True,text=True); assert maintenance.returncode==0,maintenance.stderr
   assert not (storage/transcript).exists() and (storage/manuscript).exists()
   print('Journal DB/HTTP tests passed: migration replay, consent, upload validation, private access/audit, grant denial, eligibility, revision conflicts, immutable submissions, revision loop, unique approval, timeout reconciliation without duplicate deposit, public HTML/citations/search, persistent download, deletion and retention cleanup')
+  server.terminate(); server.wait(timeout=5)
+  import base64, hmac, struct
+  totp_secret=base64.b32encode(os.urandom(20)).decode()
+  def totp(step): d=hmac.new(base64.b32decode(totp_secret),struct.pack('>Q',step),'sha1').digest(); o=d[19]&15; return '%06d'%((struct.unpack('>I',d[o:o+4])[0]&0x7fffffff)%1000000)
+  server=subprocess.Popen(command,env={**config,'JOURNAL_LOCAL_AUTH_ENABLED':'true','JOURNAL_ADMIN_EMAIL':'Admin@Example.org','JOURNAL_ADMIN_TOTP_SECRET':totp_secret},stdout=log,stderr=log)
+  auth_url='/api/journal/auth.php'
+  for _ in range(100):
+   try:
+    if req(auth_url)[0]==200: break
+   except OSError: time.sleep(.05)
+  def signin(email):
+   assert req(auth_url,{'action':'request','email':email})[0]==200
+   code=re.search(r'(?m)^[a-f0-9]{24}$',mail.read_text()).group()
+   status,_,headers=req(auth_url,{'action':'verify','code':code})
+   assert status==200
+   cookie=headers['Set-Cookie']
+   assert all(flag in cookie.lower() for flag in ('secure','httponly','samesite=lax','path=/'))
+   assert req(auth_url,{'action':'verify','code':code})[0]==401
+   return cookie.split(';')[0]
+  assert req('/api/journal/workspace.php')[0]==401
+  first=signin('local-one@example.org')
+  second=signin('local-two@example.org')
+  code,data=post({'action':'save','draft':{'title':'Local author draft'}},cookie=first)
+  assert code==200,data
+  assert post({'action':'save','id':data['id'],'revision':data['revision'],'draft':{}},cookie=second)[0]==404
+  assert len(req('/api/journal/workspace.php',cookie=first)[1]['manuscripts'])==1
+  assert req('/api/journal/workspace.php',cookie=second)[1]['manuscripts']==[]
+  assert req(auth_url,{'action':'signout'},cookie=first)[0]==200
+  assert req('/api/journal/workspace.php',cookie=first)[0]==401
+  assert req('/api/journal/workspace.php',cookie=second,method='DELETE')[0]==200
+  assert req('/api/journal/workspace.php',cookie=second)[0]==401
+  # Single-administrator reviewer access: use the REAL j_staff (undo the grant stub used above).
+  p=site/'api/lib/journal.php'; p.write_text(p.read_text().replace('function j_staff(mysqli','function j_staff_stub(mysqli').replace('function original_j_staff(mysqli','function j_staff(mysqli')); time.sleep(3)  # let any opcode cache notice the file change
+  queue='/api/journal/reviewer.php?action=verifications'
+  transcript='a'*32; (storage/transcript).write_bytes(b'%PDF-synthetic')
+  sql("INSERT INTO journal_accounts (issuer,subject,email) VALUES ('x','fixture','fixture@example.org'); INSERT INTO journal_files (id,account_id,kind,filename,mime,bytes,sha256) SELECT '"+transcript+"',id,'transcript','t.pdf','application/pdf',14,REPEAT('0',64) FROM journal_accounts WHERE subject='fixture';")
+  r=req(queue); assert r[0]==401,r[:2]                           # no session
+  other=signin('local-three@example.org'); assert req(queue,cookie=other)[0]==403   # ordinary author session
+  admin=signin('admin@example.org')                             # email match is case-insensitive
+  assert req(queue,cookie=admin)[0]==403 and req(queue,cookie=admin)[1]['code']=='mfa_required'
+  assert req('/api/journal/file.php?id='+transcript+'&staff=1',cookie=admin)[0]==403
+  assert req(auth_url,{'action':'admin','code':'123456'},cookie=other)[0]==403            # wrong person
+  step=int(time.time())//30
+  assert req(auth_url,{'action':'admin','code':'000000' if totp(step) != '000000' else '111111'},cookie=admin)[0]==401
+  r=req(auth_url,{'action':'admin','code':totp(step)},cookie=admin); assert r[0]==200,r[:2]
+  assert req(auth_url,{'action':'admin','code':totp(step)},cookie=admin)[0]==401           # replay refused
+  assert req(auth_url,cookie=admin)[1]['admin_verified'] is True and req(auth_url,cookie=other)[1]['admin_verified'] is False
+  assert req(queue,cookie=admin)[0]==200
+  assert req(queue,cookie=other)[0]==403
+  assert req('/api/journal/file.php?id='+transcript+'&staff=1',cookie=admin)[0]==200
+  assert sql("SELECT COUNT(*) FROM journal_audit WHERE issuer='ethioware-journal-admin' AND action IN ('admin_signin','document_access');")=='2'
+  assert req('/api/journal/reviewer.php',{'action':'verify','id':'1','state':'verified','reason':''},cookie=admin)[0]==422
+  assert req('/api/journal/reviewer.php',{'action':'verify','id':'999','state':'verified','reason':'x'},cookie=other)[0]==403
+  assert req(auth_url,{'action':'signout'},cookie=admin)[0]==200 and req(queue,cookie=admin)[0]==401
+  rate=signin('admin@example.org')
+  for _ in range(6): status=req(auth_url,{'action':'admin','code':'000000'},cookie=rate)[0]
+  assert status==429                                            # brute force is throttled
+  print('Journal email sign-in checks passed: mail capture, one-time codes, cookie settings, draft ownership, logout and account removal, single-admin reviewer access (email code + authenticator code, replay, brute-force limit)')
+
 finally:
  if server:server.terminate();server.wait(timeout=5)
  subprocess.run(args,input=('DROP DATABASE '+name+';').encode(),env=env,check=True)
