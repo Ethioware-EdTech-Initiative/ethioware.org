@@ -87,14 +87,14 @@ def main():
             manuscript = uuid.uuid4().hex[:24]
             sql(f"INSERT INTO journal_manuscripts (id,account_id,draft,state) VALUES ('{manuscript}',1,'{{}}','publishing')")
 
-            for number, title in ((1, 'Ethioware rehearsal (not a real paper)'),
+            for number, title in ((1, 'Ethioware rehearsal: students’ “quoted” ﬁgures (not a real paper)'),
                                   (2, 'Ethioware rehearsal, second version (not a real paper)')):
                 content, file_id = pdf(f'version {number}'), uuid.uuid4().hex
                 (store / file_id).write_bytes(content)
                 snapshot = json.dumps({
                     'title': title, 'abstract': 'Synthetic record used to rehearse publication.',
                     'keywords': 'rehearsal, synthetic', 'license': 'cc-by-4.0',
-                    # One name without a space after the comma: Zenodo rewrites it.
+                    # Zenodo rewrites curly quotes, ligatures and a comma with no space after it.
                     'authors': [{'name': 'Rehearsal Author', 'affiliation': 'Ethioware'},
                                 {'name': 'Second,Author', 'affiliation': 'Ethioware'}],
                     'files': [{'id': file_id, 'filename': f'manuscript-{file_id[:12]}.pdf',
