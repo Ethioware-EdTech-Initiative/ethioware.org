@@ -287,6 +287,8 @@ python3 scripts/journal-zenodo-rehearsal.py
 
 It asks for a sandbox token, publishes two versions of a made-up paper to `sandbox.zenodo.org` with the real worker and a throwaway database, and reports `PASSED` or the job's error. It reads no server configuration and does not cover cPanel, cron or the public article page.
 
+The publisher prints the DOI at the foot of every manuscript page before depositing it. The approved file is kept unchanged; readers download the copy with the DOI. Supplements are not altered. If a PDF cannot be read, it is published as approved and the editor is notified.
+
 Sandbox versions are intentionally private on Ethioware. Validate public article rendering, production-prefix citation exports, old-version downloads and verified publisher buttons using the disposable database/transport suite; verify the real production behavior with the **first genuinely approved production paper**, rather than creating a dummy production DOI.
 
 From the release checkout, run:

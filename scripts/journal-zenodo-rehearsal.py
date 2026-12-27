@@ -115,6 +115,10 @@ def main():
                     print(HINTS.get(error, 'Check the sandbox upload list before running again.'))
                     return 1
                 doi, record = sql(f"SELECT doi,record_id FROM journal_versions WHERE number={number}").split('\t')
+                copy = store / f'{file_id}.{record}'
+                if not copy.is_file() or f'https://doi.org/{doi}'.encode() not in copy.read_bytes():
+                    print(f'FAILED: version {number} was published without its DOI on the pages.')
+                    return 1
                 print(f'  published: {doi}  https://sandbox.zenodo.org/records/{record}')
             print('PASSED: the publisher and Zenodo agree, for a first release and a new version.')
             return 0

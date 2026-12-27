@@ -10,6 +10,7 @@ try {
  }
  foreach (j_all($db,'SELECT id FROM journal_files WHERE expires_at<=NOW() AND removed_at IS NULL LIMIT 100') as $f) {
   $path=j_file_path($f['id']); if (is_file($path)&&!unlink($path)) continue;
+  foreach (glob($path.'.*')?:[] as $copy) unlink($copy);
   ew_stmt($db,'UPDATE journal_files SET removed_at=NOW() WHERE id=?',[$f['id']]);
  }
  // Crash between disk move and DB insert leaves an opaque orphan. Age out after the approved abandoned period.
