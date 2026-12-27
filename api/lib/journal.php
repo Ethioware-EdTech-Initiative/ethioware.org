@@ -83,6 +83,11 @@ function j_notify(mysqli $db,string $email,string $message): void { ew_stmt($db,
 function j_send_mail(string $email,string $subject,string $message): bool {
  return mail($email,$subject,wordwrap($message,900),['From'=>'Ethioware Journal <info@ethioware.org>','MIME-Version'=>'1.0','Content-Type'=>'text/plain; charset=UTF-8','Content-Transfer-Encoding'=>'8bit']);
 }
+/** The title and sender are typed by the author, so keep links and line breaks out of the title. */
+function j_invitation_message(string $title,string $from,string $confirmation): string {
+ $title=mb_substr(trim(preg_replace(['~(?:https?://|www\.)\S*~iu','/\s+/u'],['',' '],$title)),0,150);
+ return "$from listed you as a coauthor of a paper for Ethioware Journal.\n\nTitle: $title\n\nTo review the paper and confirm your authorship, open this link and sign in with this email address:\nhttps://ethioware.org/ethioware-journal/dashboard#confirm=$confirmation\n\nThe link works for 14 days. If you do not know this person or did not work on this paper, ignore this email or contact info@ethioware.org.";
+}
 /** Queue inside the submission transaction, already claimed so maintenance cannot send a second copy while the request sends it. */
 function j_queue_receipt(mysqli $db,string $email,string $title,string $id,int $version): array {
  $message="We received your submission to Ethioware Journal.\n\nTitle: ".preg_replace('/\s+/',' ',$title)."\nManuscript ID: $id\nVersion: $version\n\nIt is now awaiting editorial screening. This email confirms receipt; it is not an acceptance.\n\nTo follow its status or open the files you submitted, sign in at:\nhttps://ethioware.org/ethioware-journal/dashboard\n\nIf you did not submit this manuscript, contact info@ethioware.org.";

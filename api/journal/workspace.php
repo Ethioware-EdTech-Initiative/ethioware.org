@@ -24,14 +24,19 @@ $out=j_tx($db,function() use($db,$a,$who,$input,$action) {
  $id=ew_text($input,'id',24); $m=j_owned($db,$id,$a,true); $d=json_decode($m['draft'],true); $checksum=j_checksum($d);
  if ($action==='invite') {
   if (!in_array($m['state'],['draft','revisions','posted'],true)) ew_fail(409,'frozen','This manuscript is frozen.');
+  $invites=[];
   foreach ($d['authors'] as $author) {
-   if ($author['email']===$who['email']) continue;
-   if (j_one($db,'SELECT id FROM journal_confirmations WHERE manuscript_id=? AND checksum=? AND email=? AND expires_at>NOW()',[$id,$checksum,$author['email']])) continue;
-   ew_stmt($db,'DELETE FROM journal_confirmations WHERE manuscript_id=? AND checksum=? AND email=?',[$id,$checksum,$author['email']]);
+   $email=$author['email']; if ($email===$who['email']) continue;
+   // A confirmed coauthor is left alone. An unanswered invitation can be sent again after ten minutes.
+   if (j_one($db,'SELECT id FROM journal_confirmations WHERE manuscript_id=? AND checksum=? AND email=? AND (confirmed_at IS NOT NULL OR expires_at>DATE_ADD(NOW(),INTERVAL 20150 MINUTE))',[$id,$checksum,$email])) continue;
+   // Mail leaves at once for an address the author typed, so cap it by connection, account and recipient.
+   ew_rate_limit($db,'journal-invite',30); ew_rate_limit($db,'journal-invite-from',30,'account:'.$a['id']); ew_rate_limit($db,'journal-invite-to',5,$email);
+   foreach (j_all($db,'SELECT id FROM journal_confirmations WHERE manuscript_id=? AND checksum=? AND email=?',[$id,$checksum,$email]) as $old) ew_stmt($db,'DELETE FROM journal_notifications WHERE recipient=? AND delivered_at IS NULL AND message LIKE ?',[$email,'%#confirm='.$old['id'].'.%']);
+   ew_stmt($db,'DELETE FROM journal_confirmations WHERE manuscript_id=? AND checksum=? AND email=?',[$id,$checksum,$email]);
    $token=bin2hex(random_bytes(32)); $cid=bin2hex(random_bytes(16));
-   ew_stmt($db,'INSERT INTO journal_confirmations (id,manuscript_id,checksum,email,token_hash,expires_at) VALUES (?,?,?,?,?,DATE_ADD(NOW(),INTERVAL 14 DAY))',[$cid,$id,$checksum,$author['email'],hash('sha256',$token)]);
-   j_notify($db,$author['email'],'Confirm your authorship of “'.$d['title'].'”. Sign in using this email and review the manuscript in your dashboard: https://ethioware.org/ethioware-journal/dashboard#confirm='.$cid.'.'.$token);
-  } return ['message'=>'Coauthor invitations queued. Changing the draft requires fresh confirmations.'];
+   ew_stmt($db,'INSERT INTO journal_confirmations (id,manuscript_id,checksum,email,token_hash,expires_at) VALUES (?,?,?,?,?,DATE_ADD(NOW(),INTERVAL 14 DAY))',[$cid,$id,$checksum,$email,hash('sha256',$token)]);
+   $invites[]=['id'=>$cid,'email'=>$email,'message'=>j_invitation_message($d['title'],$who['email'],$cid.'.'.$token)];
+  } return ['invites'=>$invites];
  }
  if ($action==='submit') {
   if ($m['state']==='submitted') return ['message'=>'This manuscript is already submitted.','id'=>$id];
@@ -54,6 +59,17 @@ $out=j_tx($db,function() use($db,$a,$who,$input,$action) {
  if ($action==='report') { $message=ew_text($input,'message',3000); if (!$message) ew_fail(422,'message','Describe the acceptance, correction, or withdrawal request.'); j_audit($db,$who,'maintenance_requested',$id); ew_stmt($db,'INSERT INTO journal_decisions (manuscript_id,version,decision,reason,issuer,subject) VALUES (?,0,?,?,?,?)',[$id,'author_request',$message,$who['issuer'],$who['user_id']]); j_notify_editor($db,'A maintenance request for manuscript '.$id.' is ready for review.'); return ['message'=>'Your request is in the editorial history.']; }
  ew_fail(422,'action','Unknown workspace action.');
 });
+if (isset($out['invites'])) {
+ // Sent only once the invitations are committed. A refused one is withdrawn so it can be sent again at once.
+ $sent=[]; $failed=[];
+ foreach ($out['invites'] as $invite) {
+  if (j_send_mail($invite['email'],'Please confirm your authorship for Ethioware Journal',$invite['message'])) { $sent[]=$invite['email']; continue; }
+  ew_stmt($db,'DELETE FROM journal_confirmations WHERE id=?',[$invite['id']]); $failed[]=$invite['email'];
+ }
+ $message=$sent?'Invitation emailed to '.implode(', ',$sent).'. Each coauthor signs in with that email to confirm. If you change the draft, invite them again.':'';
+ if ($failed) $message.=' We could not email '.implode(', ',$failed).'. Select Invite coauthors to try again.';
+ $out=['message'=>trim($message)?:'No invitations to send. Coauthors who have confirmed, or were invited in the last 10 minutes, are not emailed again.'];
+}
 if (isset($out['receipt'])) {
  // Sent only once the submission is committed.
  $out['email_sent']=j_send_receipt($db,$out['receipt']); unset($out['receipt']);

@@ -102,14 +102,28 @@ function j_staff(mysqli $db,string $permission): array {
   co={**draft,'authors':draft['authors']+[{'name':'External author','affiliation':'Other School','email':'two@example.org'}]}
   code,extra=post({'action':'save','draft':co}); assert code==200,extra; coid=extra['id']
   assert post({'action':'submit','id':coid})[0]==422
-  assert post({'action':'invite','id':coid})[0]==200
-  invitation=sql("SELECT message FROM journal_notifications WHERE recipient='two@example.org' ORDER BY id DESC LIMIT 1;")
-  cid,token=re.search(r'#confirm=([a-f0-9]{32})\.([a-f0-9]{64})',invitation).groups()
+  links=lambda: re.findall(r'#confirm=([a-f0-9]{32})\.([a-f0-9]{64})',outbox.read_text())
+  invited="SELECT COUNT(*) FROM journal_confirmations WHERE email='two@example.org';"
+  # A refused invitation is withdrawn, so it can be sent again straight away.
+  mail_down.write_text('1'); code,data=post({'action':'invite','id':coid}); assert code==200 and 'could not email two@example.org' in data['message'],data
+  assert sql(invited)=='0' and links()==[]; mail_down.unlink()
+  # Invitations are emailed at once, with queued notifications still switched off.
+  code,data=post({'action':'invite','id':coid}); assert code==200 and 'emailed to two@example.org' in data['message'] and 'invites' not in data,data
+  assert len(links())==1 and 'To: two@example.org' in outbox.read_text() and 'one@example.org listed you' in outbox.read_text()
+  assert sql("SELECT COUNT(*) FROM journal_notifications WHERE recipient='two@example.org';")=='0'
+  assert 'No invitations to send' in post({'action':'invite','id':coid})[1]['message'] and len(links())==1
+  # An unanswered invitation can be resent after ten minutes, and the old link stops working.
+  stale=links()[0]; sql('UPDATE journal_confirmations SET expires_at=DATE_SUB(expires_at,INTERVAL 11 MINUTE);')
+  assert post({'action':'invite','id':coid})[0]==200 and len(links())==2
+  assert req('/api/journal/confirm.php',{'id':stale[0],'token':stale[1],'action':'preview'},user='two')[0]==404
+  cid,token=links()[-1]
   assert req('/api/journal/confirm.php',{'id':cid,'token':token,'action':'preview'},user='three')[0]==404
   preview=req('/api/journal/confirm.php',{'id':cid,'token':token,'action':'preview'},user='two'); assert preview[0]==200 and 'email' not in preview[1]['draft']['authors'][0]
   assert req('/api/journal/coauthor-file.php',{'id':cid,'token':token},user='two')[0]==200
   assert req('/api/journal/coauthor-file.php',{'id':cid,'token':token,'file':transcript},user='two')[0]==404
   assert req('/api/journal/confirm.php',{'id':cid,'token':token,'confirm':True},user='two')[0]==200
+  sql('UPDATE journal_confirmations SET expires_at=DATE_SUB(expires_at,INTERVAL 11 MINUTE);')
+  assert 'No invitations to send' in post({'action':'invite','id':coid})[1]['message'] and len(links())==2 # confirmed
   co['abstract']='Changed after confirmation'
   assert post({'action':'save','id':coid,'revision':extra['revision'],'draft':co})[0]==200
   assert post({'action':'submit','id':coid})[0]==422
@@ -203,7 +217,7 @@ function j_remote(string $method,string $url,string $token,$body=null,?string $f
   assert req('/api/journal/download.php?article='+mid+'&version=2',user='')[0]==200
   maintenance=subprocess.run(['php',str(site/'scripts/journal-maintenance.php')],env=config,capture_output=True,text=True); assert maintenance.returncode==0,maintenance.stderr
   assert not (storage/transcript).exists() and (storage/manuscript).exists()
-  print('Journal DB/HTTP tests passed: submission receipt and mail-outage retry, submitted-file access, migration replay, consent, upload validation, private access/audit, grant denial, revision conflicts, submission without enrollment verification, immutable submissions, revision loop, unique approval, timeout reconciliation without duplicate deposit, public HTML/citations/search, persistent download, deletion and retention cleanup')
+  print('Journal DB/HTTP tests passed: submission receipt and mail-outage retry, immediate coauthor invitations, submitted-file access, migration replay, consent, upload validation, private access/audit, grant denial, revision conflicts, submission without enrollment verification, immutable submissions, revision loop, unique approval, timeout reconciliation without duplicate deposit, public HTML/citations/search, persistent download, deletion and retention cleanup')
   server.terminate(); server.wait(timeout=5)
   import base64, hmac, struct
   totp_secret=base64.b32encode(os.urandom(20)).decode()
