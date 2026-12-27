@@ -67,7 +67,13 @@ function j_staff(mysqli $db,string $permission): array {
    try:
     if req('/api/journal/workspace.php')[0]==200:break
    except OSError:time.sleep(.05)
-  def upload(kind,contents=b'%PDF-1.4\nsynthetic testing document',ext='pdf',user='one',consent=True):
+  def minimal_pdf():
+   objects=[b'<< /Type /Catalog /Pages 2 0 R >>',b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>']
+   out=b'%PDF-1.4\n'; at=[]
+   for n,o in enumerate(objects,1): at.append(len(out)); out+=b'%d 0 obj\n%s\nendobj\n'%(n,o)
+   start=len(out); out+=b'xref\n0 4\n0000000000 65535 f \n'+b''.join(b'%010d 00000 n \n'%x for x in at)
+   return out+b'trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n'%start
+  def upload(kind,contents=minimal_pdf(),ext='pdf',user='one',consent=True):
    boundary='journaltestboundary'; body=b''
    for k,v in [('kind',kind),('consent','true' if consent else 'false')]:body+=f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
    body+=f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="test.{ext}"\r\nContent-Type: application/pdf\r\n\r\n'.encode()+contents+f'\r\n--{boundary}--\r\n'.encode()
@@ -87,7 +93,7 @@ function j_staff(mysqli $db,string $permission): array {
   for perm in ['verify','review','publish','maintain']: sql("INSERT INTO journal_grants VALUES ('https://staff.test','editor','"+perm+"');")
   code,_,headers=req('/api/journal/file.php?id='+transcript+'&staff=1',staff='editor'); assert code==200 and 'no-store' in headers['Cache-Control'] and headers['Expires']=='0'
   assert sql("SELECT COUNT(*) FROM journal_audit WHERE action='document_access';")=='1'
-  draft={'title':'Synthetic discovery','abstract':'A test abstract','subject':'Computing','keywords':'testing, research','authors':[{'name':'Test Student','affiliation':'School','email':'one@example.org'}],'corresponding_email':'one@example.org','manuscript':manuscript,'ethics':'None','conflicts':'None','license':'cc-by-4.0','originality':True,'authorship':True,'posting_authorization':True}
+  draft={'title':'Synthetic discovery','abstract':'A test abstract','subject':'Computing','keywords':'testing, research','authors':[{'name':'Student,Test','affiliation':'School','email':'one@example.org'}],'corresponding_email':'one@example.org','manuscript':manuscript,'ethics':'None','conflicts':'None','license':'cc-by-4.0','originality':True,'authorship':True,'posting_authorization':True}
   code,data=post({'action':'save','draft':draft}); assert code==200,data; mid=data['id']; rev=data['revision']
   assert post({'action':'save','id':mid,'revision':rev,'draft':draft},user='two')[0]==404
   assert post({'action':'save','draft':draft},user='two')[0]==422 # stolen file reference
@@ -153,8 +159,8 @@ function j_remote(string $method,string $url,string $token,$body=null,?string $f
  $path=getenv('J_TEST_REMOTE'); $state=json_decode(file_get_contents($path),true); $save=function()use(&$state,$path){file_put_contents($path,json_encode($state));};
  if ($method==='POST' && str_ends_with($url,'/depositions')) { $state['creates']=($state['creates']??0)+1; $state['remote']=['id'=>123,'links'=>['bucket'=>'https://zenodo.org/api/files/test'],'metadata'=>$body['metadata'],'files'=>[],'submitted'=>false]; $save(); return $state['remote']; }
  if ($method==='POST' && str_ends_with($url,'/actions/newversion')) { $state['newversions']=($state['newversions']??0)+1; $state['remote']['id']=124; $state['remote']['submitted']=false; $state['remote']['state']='inprogress'; $state['remote']['links']['latest_draft']='https://zenodo.org/api/deposit/depositions/124'; $save(); return $state['remote']; }
- if ($method==='PUT' && $file) { $state['remote']['files'][]=['id'=>'file'.count($state['remote']['files']),'filename'=>basename($url),'checksum'=>'md5:'.hash_file('md5',$file)]; $save(); return []; }
- if ($method==='PUT') { $state['remote']['metadata']=$body['metadata']; $save(); return $state['remote']; }
+ if ($method==='PUT' && $file) { $state['remote']['files'][]=['id'=>'file'.count($state['remote']['files']),'filename'=>basename($url),'checksum'=>hash_file('md5',$file)]; $save(); return []; }
+ if ($method==='PUT') { $m=$body['metadata']; foreach ($m['creators'] as &$c) $c['name']=preg_replace('/,\s*/',', ',$c['name']); unset($c); $state['remote']['metadata']=$m; $save(); return $state['remote']; }
  if ($method==='DELETE') { $state['remote']['files']=[]; $save(); return []; }
  if ($method==='POST' && str_ends_with($url,'/actions/publish')) { $state['remote']['submitted']=true; $state['remote']['state']='done'; $state['remote']['doi']='10.5281/zenodo.'.$state['remote']['id']; $save(); throw new RuntimeException('lost_response_after_remote_commit'); }
  return $state['remote'];
@@ -170,6 +176,8 @@ function j_remote(string $method,string $url,string $token,$body=null,?string $f
   assert sql('SELECT state FROM journal_jobs;')=='done',(result.stderr,sql('SELECT last_error FROM journal_jobs;'))
   assert json.loads(fixture.read_text())['creates']==1
   code,html,_=req('/ethioware-journal/articles/'+mid); assert code==200 and b'Preprint' in html and b'citation_doi' in html and b'one@example.org' not in html
+  code,pdf,_=req('/api/journal/download.php?article='+mid+'&version=2',user=''); assert code==200 and pdf.startswith(b'%PDF') and b'https://doi.org/10.5281/zenodo.123  |  Ethioware Journal preprint, version 2' in pdf.replace(b'\\',b''),pdf[:200]
+  assert (storage/manuscript).read_bytes()==minimal_pdf() and (storage/(manuscript+'.123')).read_bytes()==pdf
   assert req('/api/journal/download.php?article='+mid+'&version=2',user='')[0]==200
   assert review({'action':'publisher','id':mid,'state':'published','publisher_name':'External Journal','publisher_url':'https://example.org/paper','publisher_citation':'Published citation','reason':'Verified synthetic link'})[0]==200
   assert b'Read published paper' in req('/ethioware-journal/articles/'+mid)[1]
