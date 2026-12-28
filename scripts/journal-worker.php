@@ -16,9 +16,20 @@ function j_remote(string $method,string $url,string $token,$body=null,?string $f
  if ($code<200||$code>=300) throw new RuntimeException('remote_http_'.$code);
  return json_decode($raw,true)?:[];
 }
+// Zenodo tidies the text it stores (ftfy): curly quotes, ligatures, full-width forms,
+// entities and invisible characters. Tidy both sides the same way before comparing.
+function j_text(string $s): string {
+ if (class_exists('Normalizer')) $s=Normalizer::normalize($s,Normalizer::FORM_C)?:$s;
+ if (!str_contains($s,'<')) $s=html_entity_decode($s,ENT_QUOTES|ENT_HTML5,'UTF-8');
+ $s=preg_replace(['/[\x{02BC}\x{2018}-\x{201B}]/u','/[\x{201C}-\x{201F}]/u'],["'",'"'],$s);
+ $s=strtr($s,['ﬀ'=>'ff','ﬁ'=>'fi','ﬂ'=>'fl','ﬃ'=>'ffi','ﬄ'=>'ffl','ﬅ'=>'ſt','ﬆ'=>'st','Ĳ'=>'IJ','ĳ'=>'ij']);
+ $s=mb_convert_kana($s,'asKV','UTF-8');
+ $s=preg_replace('/[\x{0000}-\x{0008}\x{000E}-\x{001F}\x{007F}\x{200B}\x{FEFF}]/u','',$s);
+ return trim(preg_replace('/\s+/u',' ',$s));
+}
 // Zenodo stores personal names as "Family, Given" and may add the space itself.
 function j_names(array $creators): array {
- return array_map(fn($n)=>implode(', ',array_filter(array_map('trim',explode(',',(string)$n,2)),'strlen')),array_column($creators,'name'));
+ return array_map(fn($n)=>implode(', ',array_filter(array_map('trim',explode(',',j_text((string)$n),2)),'strlen')),array_column($creators,'name'));
 }
 /**
  * The files to deposit, as filename => path. The manuscript is a copy with the DOI on every page,
@@ -44,7 +55,7 @@ function j_publication_files(mysqli $db,array $d,string $record,string $doi,int 
  return $out;
 }
 function j_verify_deposit(array $remote,array $files,array $metadata): void {
- if (($remote['metadata']['title']??'')!==$metadata['title'] || ($remote['metadata']['notes']??'')!==$metadata['notes'] || ($remote['metadata']['license']??'')!==$metadata['license'] || j_names($remote['metadata']['creators']??[])!==j_names($metadata['creators'])) throw new RuntimeException('remote_metadata');
+ if (j_text($remote['metadata']['title']??'')!==j_text($metadata['title']) || ($remote['metadata']['notes']??'')!==$metadata['notes'] || ($remote['metadata']['license']??'')!==$metadata['license'] || j_names($remote['metadata']['creators']??[])!==j_names($metadata['creators'])) throw new RuntimeException('remote_metadata');
  $expected=array_map(fn($path)=>hash_file('md5',$path),$files);
  if (count($remote['files']??[])!==count($expected)) throw new RuntimeException('remote_file_count');
  // Zenodo's deposit API returns the bare MD5; other Zenodo APIs prefix it with "md5:".

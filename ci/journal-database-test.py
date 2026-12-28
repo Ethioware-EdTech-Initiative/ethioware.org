@@ -93,7 +93,7 @@ function j_staff(mysqli $db,string $permission): array {
   for perm in ['verify','review','publish','maintain']: sql("INSERT INTO journal_grants VALUES ('https://staff.test','editor','"+perm+"');")
   code,_,headers=req('/api/journal/file.php?id='+transcript+'&staff=1',staff='editor'); assert code==200 and 'no-store' in headers['Cache-Control'] and headers['Expires']=='0'
   assert sql("SELECT COUNT(*) FROM journal_audit WHERE action='document_access';")=='1'
-  draft={'title':'Synthetic discovery','abstract':'A test abstract','subject':'Computing','keywords':'testing, research','authors':[{'name':'Student,Test','affiliation':'School','email':'one@example.org'}],'corresponding_email':'one@example.org','manuscript':manuscript,'ethics':'None','conflicts':'None','license':'cc-by-4.0','originality':True,'authorship':True,'posting_authorization':True}
+  draft={'title':'Synthetic discovery of students’ “habits”','abstract':'A test abstract','subject':'Computing','keywords':'testing, research','authors':[{'name':'Stu’dent,Test','affiliation':'School','email':'one@example.org'}],'corresponding_email':'one@example.org','manuscript':manuscript,'ethics':'None','conflicts':'None','license':'cc-by-4.0','originality':True,'authorship':True,'posting_authorization':True}
   code,data=post({'action':'save','draft':draft}); assert code==200,data; mid=data['id']; rev=data['revision']
   assert post({'action':'save','id':mid,'revision':rev,'draft':draft},user='two')[0]==404
   assert post({'action':'save','draft':draft},user='two')[0]==422 # stolen file reference
@@ -174,7 +174,9 @@ function j_remote(string $method,string $url,string $token,$body=null,?string $f
  if ($method==='POST' && str_ends_with($url,'/depositions')) { $state['creates']=($state['creates']??0)+1; $state['remote']=['id'=>123,'links'=>['bucket'=>'https://zenodo.org/api/files/test'],'metadata'=>$body['metadata'],'files'=>[],'submitted'=>false]; $save(); return $state['remote']; }
  if ($method==='POST' && str_ends_with($url,'/actions/newversion')) { $state['newversions']=($state['newversions']??0)+1; $state['remote']['id']=124; $state['remote']['submitted']=false; $state['remote']['state']='inprogress'; $state['remote']['links']['latest_draft']='https://zenodo.org/api/deposit/depositions/124'; $save(); return $state['remote']; }
  if ($method==='PUT' && $file) { $state['remote']['files'][]=['id'=>'file'.count($state['remote']['files']),'filename'=>basename($url),'checksum'=>hash_file('md5',$file)]; $save(); return []; }
- if ($method==='PUT') { $m=$body['metadata']; foreach ($m['creators'] as &$c) $c['name']=preg_replace('/,\s*/',', ',$c['name']); unset($c); $state['remote']['metadata']=$m; $save(); return $state['remote']; }
+ if ($method==='PUT') { $m=$body['metadata']; // Zenodo tidies text it stores: "Family, Given" spacing, and straight quotes for curly ones.
+  $tidy=fn($t)=>preg_replace(['/[\\x{2018}\\x{2019}]/u','/[\\x{201C}\\x{201D}]/u'],["'",'"'],trim($t));
+  foreach ($m['creators'] as &$c) $c['name']=preg_replace('/,\s*/',', ',$tidy($c['name'])); unset($c); $m['title']=$tidy($m['title']); $state['remote']['metadata']=$m; $save(); return $state['remote']; }
  if ($method==='DELETE') { $state['remote']['files']=[]; $save(); return []; }
  if ($method==='POST' && str_ends_with($url,'/actions/publish')) { $state['remote']['submitted']=true; $state['remote']['state']='done'; $state['remote']['doi']='10.5281/zenodo.'.$state['remote']['id']; $save(); throw new RuntimeException('lost_response_after_remote_commit'); }
  return $state['remote'];
