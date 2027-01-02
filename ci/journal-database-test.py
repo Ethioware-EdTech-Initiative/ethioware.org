@@ -199,7 +199,7 @@ function j_remote(string $method,string $url,string $token,$body=null,?string $f
   assert b'Read published paper' in req('/ethioware-journal/articles/'+mid)[1]
   assert req('/api/journal/download.php?article='+mid+'&version=2',user='')[0]==200 # preprint persists
   assert b'Version 2' in req('/ethioware-journal/articles/'+mid+'/versions/2?format=bibtex')[1]
-  assert b'Synthetic discovery' in req('/ethioware-journal/archive?q=Synthetic&subject=Computing&year=2026&status=published')[1]
+  assert b'Synthetic discovery' in req('/ethioware-journal/archive?q=Synthetic&subject=Computing&year='+sql('SELECT YEAR(NOW());')+'&status=published')[1]
   assert mid.encode() in req('/ethioware-journal/sitemap.xml')[1]
   assert req('/ethioware-journal/articles/'+('f'*24))[0]==404
   # A later release uses Zenodo versioning, keeps old version URLs and downloads.
